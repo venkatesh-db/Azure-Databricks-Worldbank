@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gold Model Flow: Star and SCD2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a step rail on top (raw → bronze → silver → gold), the live table in the middle,
+   and a "what just happened" panel with tiny code on the right. */
+:root{
+  --bg:#f1f3f6; --surface:#fff; --sunk:#f5f7fa; --ink:#162030; --muted:#5d6878; --line:#d8dee6;
+  --raw:#6b7280; --bronze:#b0672a; --silver:#6f7f95; --gold:#c39a12; --accent:#2f5fb8;
+  --ok:#1d7a4a; --ok-soft:#e1f3e8; --bad:#c03a2b; --bad-soft:#fbe6e2; --chg:#fff2c6;
+  --code-bg:#0f1726; --code-ink:#dce6f3;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c121c; --surface:#141d2b; --sunk:#101826; --ink:#e5ebf3; --muted:#9aa6b6; --line:#27344a;
+  --ok:#62d398; --ok-soft:#10301f; --bad:#ff8c7a; --bad-soft:#3a1712; --chg:#3a3010; --accent:#8fb0f2; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:1300px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left))}
+h1,h2,h3{font-family:var(--display);margin:0}
+h1{font-size:clamp(1.4rem,2.6vw,2rem)}
+.lede{color:var(--muted);max-width:75ch;margin:6px 0 14px}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.st{appearance:none;flex:1 0 118px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;border-top:4px solid var(--c,var(--line))}
+.st b{display:block;font:700 .8rem var(--display)}
+.st span{font-size:.74rem;color:var(--muted)}
+.st.on{outline:2px solid var(--accent);background:var(--sunk)}
+.st.done{opacity:.75}
+.layer{display:inline-block;font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:2px 8px;border-radius:999px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+.btn.q{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.counts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.cnt{font:600 .8rem var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+.cnt.bad{color:var(--bad)} .cnt.ok{color:var(--ok)}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:.8rem/1.4 var(--mono)}
+th{text-align:left;background:var(--sunk);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr.gone td{background:var(--bad-soft);text-decoration:line-through;color:var(--muted)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+tr.track td{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
+td.chg{background:var(--chg);font-weight:600}
+td.chg s{color:var(--muted);font-weight:400;margin-right:4px}
+td.new{background:var(--ok-soft)}
+.raw{font:.76rem/1.6 var(--mono);background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.raw .badline{color:#ff9d8a}
+.what{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.what>*{min-width:0}
+.what p{margin:0}
+.why{border-left:4px solid var(--accent);padding:6px 10px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.95rem}
+.tabs{display:flex;gap:4px}
+.tabs button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px 6px 0 0;padding:4px 10px;cursor:pointer;font-weight:600;font-size:.82rem}
+.tabs button.on{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:0 8px 8px 8px;padding:10px 12px;font:.78rem/1.55 var(--mono);overflow-x:auto;white-space:pre}
+.cm{color:#8fa3bb}
+.track-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.86rem}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;cursor:pointer;font:600 .78rem var(--mono)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.journey{font-size:.9rem;display:grid;gap:4px;margin:0;padding-left:18px}
+.recon{font:600 .95rem var(--mono)}
+.recon .eq{color:var(--ok)}
+.small{font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){tr{transition:background .4s}}
+
+.main.wide{grid-template-columns:minmax(0,1fr)}
+.flowsvg{width:100%;min-width:760px;height:auto;display:block}
+.flowsvg .dt{font:700 15px var(--display);fill:var(--ink)}
+.flowsvg .dn{font:800 30px var(--display)}
+.flowsvg .ds{font:500 12.5px var(--body);fill:var(--muted)}
+.flowsvg .dl{font:600 11px var(--body);fill:var(--muted)}
+.flowsvg .dk{font:700 16px var(--mono)}
+
+.chg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.chg-grid{grid-template-columns:minmax(0,1fr)}}
+.chgc{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px 12px;background:var(--surface);display:grid;gap:6px;align-content:start}
+.chgc p{margin:0}
+.chgh{display:flex;gap:8px;align-items:center}
+.chgh .num{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:700 .75rem var(--body)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;font:.78rem/1.4 var(--mono)}
+.ba .b4,.ba .af{overflow-wrap:anywhere}
+.ba .b4{background:var(--bad-soft);border-radius:6px;padding:5px 7px}
+.ba .af{background:var(--ok-soft);border-radius:6px;padding:5px 7px}
+.ba s{color:var(--bad)}
+.ba .arr{font-weight:800;color:var(--muted)}
+
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+@media (max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+.mini{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:.85rem;background:var(--sunk)}
+.mini.ck{border-color:var(--ok)}
+.file{font:.78rem var(--mono);padding:3px 6px;border-radius:6px;background:var(--surface)}
+.file.done{color:var(--ok)}
+.file.trk{outline:2px solid var(--accent)}
+tr.newr td{background:var(--ok-soft)}
+tr.dupr td{background:var(--bad-soft)}
+.runline{font:600 .9rem var(--mono);margin:0 0 8px}
+.runline.bad{color:var(--bad)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px;display:grid;gap:2px;background:var(--surface)}
+.mode.ok{--c:var(--ok)} .mode.warn{--c:#c08a12} .mode.bad{--c:var(--bad)}
+.mode .mn{font:800 1.8rem var(--display);color:var(--c)}
+.mode p{margin:0;font-size:.86rem}
+
+.split2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-bottom:10px;align-items:start}
+@media (max-width:600px){.split2{grid-template-columns:minmax(0,1fr)}}
+.file.cur{background:var(--accent);color:#fff;font-weight:700}
+.file.cur .small{color:#fff}
+.file.later{opacity:.35}
+.vnote{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1.05rem}
+td.tagnew{color:var(--ok);font-weight:700;font-family:var(--body)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+
+.cpt{display:grid;gap:12px}
+.cpt h3{margin:6px 0 0}
+.cpt-hero{background:var(--sunk);border-radius:12px;padding:14px;display:grid;gap:4px}
+.cpt .label{font:700 .7rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cpt .big{font-size:1.1rem;margin:0 0 6px}
+.cpt .oneline{font:600 1rem var(--mono);margin:0;color:var(--accent)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.term p{margin:4px 0 0}
+.plan{margin:0;padding-left:22px;display:grid;gap:4px}
+.runlist{margin:0;padding-left:22px;display:grid;gap:10px}
+.cmd{display:flex;gap:6px;align-items:stretch;margin-top:6px}
+.cmd pre{flex:1;margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 10px;font:.78rem/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.copy{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;cursor:pointer;font-weight:700}
+.expect{margin-top:6px;border:1px solid var(--ok);border-radius:8px;padding:6px 10px;background:var(--ok-soft)}
+.expect pre{margin:4px 0 0;font:.76rem/1.5 var(--mono);white-space:pre-wrap}
+ul.checks{margin:0;padding-left:4px;list-style:none;display:grid;gap:4px}
+
+.scdline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:12px;border-radius:10px;overflow:hidden;text-align:center;font-size:.9rem}
+.scdline .seg{padding:10px}
+.scdline .old{background:var(--chg)} .scdline .new{background:var(--ok-soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Gold modelling flow: a star schema that keeps history (SCD2)</h1>
+  <p class="lede">Turn the 13 clean Silver payments into a <b>star schema</b>: a fact table of keys and numbers, surrounded by dimensions. Follow Asha Rao (C01), who moves from Delhi to Mumbai on 21 Nov: SCD type 2 keeps both cities, so every payment counts for the right one.</p>
+  <div class="rail" id="rail"></div>
+  <div class="bar">
+    <button class="btn q" id="prev">← Back</button>
+    <button class="btn" id="next">Next step →</button>
+    <button class="btn q" id="play">▶ Play all</button>
+    <div class="counts" id="counts"></div>
+  </div>
+  <div class="track-row card" style="margin-bottom:12px"><b>Follow one customer:</b><span id="chips"></span><span class="small" id="jtxt"></span></div>
+  <div class="main">
+    <div class="card"><div id="tablehead" style="margin-bottom:8px"></div><div class="tw" id="table"></div></div>
+    <div class="card what" id="what"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* All numbers below are the real output of VSCode-Spark-Basics/day2/01_gold_model.py (30 Nov 2026). */
+const SILVER = [
+ ['T1001','C01','Asha Rao','Delhi','M01','BookMart','Retail','20 Nov','SUCCESS','1250.00'], ['T1002','C02','Ravi Kumar','Mumbai','M02','QuickFood','Food','20 Nov','FAILED','480.00'],
+ ['T1003','C03','Meera Iyer','Pune','M03','TravelGo','Travel','20 Nov','SUCCESS','2300.00'], ['T1004','C04','John Mathew','Bengaluru','M04','PharmaPlus','Health','20 Nov','SUCCESS','95.00'],
+ ['T1006','C01','Asha Rao','Delhi','M02','QuickFood','Food','20 Nov','FAILED','640.00'], ['T1008','C03','Meera Iyer','Pune','M04','PharmaPlus','Health','20 Nov','SUCCESS','310.00'],
+ ['T1010','C05','Lina Das','Chennai','M01','BookMart','Retail','20 Nov','SUCCESS','990.00'], ['T1014','C03','Meera Iyer','Pune','M01','BookMart','Retail','20 Nov','FAILED','1500.00'],
+ ['T1016','C01','Asha Rao','Delhi','M03','TravelGo','Travel','21 Nov','SUCCESS','820.00'], ['T1017','C05','Lina Das','Chennai','M04','PharmaPlus','Health','21 Nov','FAILED','1490.00'],
+ ['T1018','C06','Arjun Singh','Lucknow','M01','BookMart','Retail','21 Nov','SUCCESS','350.00'], ['T1019','C02','Ravi Kumar','Mumbai','M05','GadgetHub','Electronics','21 Nov','SUCCESS','5600.00'],
+ ['T1020','C03','Meera Iyer','Pune','M02','QuickFood','Food','21 Nov','FAILED','275.00']];
+const SCOLS = ['txn_id','customer_id','customer_name','city','merchant_id','merchant_name','category','date','status','amount'];
+const DIM_M = [[1,'M01','BookMart','Retail'],[2,'M02','QuickFood','Food'],[3,'M03','TravelGo','Travel'],[4,'M04','PharmaPlus','Health'],[5,'M05','GadgetHub','Electronics']];
+const DIM_D = [[20261120,'2026-11-20','Friday'],[20261121,'2026-11-21','Saturday'],[20261122,'2026-11-22','Sunday']];
+const DIM_C0 = [[1,'C01','Asha Rao','Delhi','North','2026-11-01',null,true],[2,'C02','Ravi Kumar','Mumbai','West','2026-11-01',null,true],[3,'C03','Meera Iyer','Pune','West','2026-11-01',null,true],
+ [4,'C04','John Mathew','Bengaluru','South','2026-11-01',null,true],[5,'C05','Lina Das','Chennai','South','2026-11-01',null,true],[6,'C06','Arjun Singh','Lucknow','North','2026-11-01',null,true]];
+const DIM_C1 = DIM_C0.map((r) => r[1] === 'C01' ? [1,'C01','Asha Rao','Delhi','North','2026-11-01','2026-11-21',false] : r).concat([[7,'C01','Asha Rao','Mumbai','West','2026-11-21',null,true]]);
+const FACT = [['T1001',20261120,1,1,'SUCCESS','00','UPI','1250.00',2],['T1002',20261120,2,2,'FAILED','51','Card','480.00',3],['T1003',20261120,3,3,'SUCCESS','00','Card','2300.00',6],
+ ['T1004',20261120,4,4,'SUCCESS','00','UPI','95.00',1],['T1006',20261120,1,2,'FAILED','91','UPI','640.00',9],['T1008',20261120,3,4,'SUCCESS','00','Card','310.00',3],
+ ['T1010',20261120,5,1,'SUCCESS','00','UPI','990.00',2],['T1014',20261120,3,1,'FAILED',null,'NetBanking','1500.00',12],['T1016',20261121,7,3,'SUCCESS','00','UPI','820.00',2],
+ ['T1017',20261121,5,4,'FAILED','51','Card','1490.00',5],['T1018',20261121,6,1,'SUCCESS','00','UPI','350.00',1],['T1019',20261121,2,5,'SUCCESS','00','NetBanking','5600.00',7],
+ ['T1020',20261121,3,2,'FAILED','96','Wallet','275.00',15]];
+const FCOLS = ['txn_id','date_sk','customer_sk','merchant_sk','status','bank_code','payment_method','amount','processing_seconds'];
+const CCOLS = ['customer_sk','customer_id','customer_name','city','region','valid_from','valid_to','is_current'];
+const DAILY = [['2026-11-20',8,'4945.00','62.5'],['2026-11-21',5,'6770.00','60.0']];
+const CITY = [['Mumbai',3,'6420.00'],['Pune',4,'2610.00'],['Delhi',2,'1250.00'],['Chennai',2,'990.00'],['Lucknow',1,'350.00'],['Bengaluru',1,'95.00']];
+
+const CONCEPT = {
+ problem: 'Silver is clean, but it is one wide table: Asha Rao\'s name and city are repeated on every one of her payments, and when she moves city the old city is overwritten. The business wants fast reports by date, merchant and customer, and it wants history: "where did customers live when they paid?"',
+ oneLine: 'Silver (one wide table) → dimensions (who, what, when) + a fact table (what happened, keys and numbers) → Gold KPIs',
+ terms: [
+  ['Fact table', 'One row per event (a payment), holding only keys and numbers: amount, seconds, status.', 'the till roll: what was sold, when, for how much'],
+  ['Dimension', 'A table that describes things: customers, merchants, dates. Each row once.', 'the address book and the product catalogue'],
+  ['Star schema', 'The fact table in the middle, dimensions around it, joined by keys.', 'a wheel: hub and spokes'],
+  ['Surrogate key (_sk)', 'A number the warehouse gives each dimension row (1, 2, 3...). It never changes, even if the business ID does.', 'a library\'s own barcode on a book, not the ISBN'],
+  ['SCD type 2', 'When a customer changes (moves city), keep the old row with an end date and add a new row. History is kept.', 'a passport renewal: the old one is stamped "expired", not shredded'],
+  ['valid_from / valid_to / is_current', 'The dates a dimension row was true, and a flag for the row that is true today.', 'the "from" and "to" dates on a rental agreement'],
+  ['Reconciliation', 'Gold totals must equal Silver totals.', 'two counters counting the same cash must agree'],
+ ],
+ steps: ['Why one wide Silver table is not enough', 'Build small dimensions with surrogate keys', 'Load customers, then apply a city change with SCD2', 'Build the fact table: keys and numbers only', 'See SCD2 decide which city a payment belongs to', 'Summarise into Gold and reconcile', 'See the star as one diagram, then run it yourself'],
+ tip: 'Follow customer C01 (Asha Rao): she moves from Delhi to Mumbai on 21 Nov. Watch which city each of her payments counts for.'};
+const PY = '/Library/Frameworks/Python.framework/Versions/3.10/bin/python3';
+const RUN = {
+ cd: 'cd /Users/venkatesh/WorldBank-DataAnalytics/VSCode-Spark-Basics/day1',
+ vscode: [[`${PY} 00_make_data.py`, 'Create the sample files', null], [`${PY} 02_bronze_ingestion.py`, 'Load Bronze', null],
+  [`${PY} 04_silver_transformation.py`, 'Build Silver (13 clean payments)', '  6. Clean rows in Silver                 13'],
+  [`cd ../day2 && ${PY} 01_gold_model.py`, 'Build the Gold star schema with SCD2', '|          1|        C01|     Asha Rao| Delhi| North|2026-11-01|2026-11-21|     false|\n|          7|        C01|     Asha Rao|Mumbai|  West|2026-11-21|      NULL|      true|\n...\n|silver_rows|fact_rows|silver_success_value|gold_success_value|\n|         13|       13|            11715.00|          11715.00|']],
+ dbx: ['Day 2 notebook <code>d2_00_history_data</code> (20,000 payments of history).', 'Day 2 notebook <code>d2_02_gold_model</code>: dimensions with <code>GENERATED ALWAYS AS IDENTITY</code> keys, SCD2 <code>dim_customer</code> with MERGE, <code>fact_transactions</code>, <code>fact_refunds</code>, KPI tables, reconcile.', 'On Databricks the keys come from IDENTITY columns. Locally the script uses <code>row_number()</code>, because open-source Delta here does not support IDENTITY.'],
+ check: ['C01 has two rows in dim_customer: key 1 (Delhi, closed on 21 Nov) and key 7 (Mumbai, current).', 'T1001 and T1006 point to key 1; T1016 points to key 7.', 'The reconcile row shows 13 = 13 and 11715.00 = 11715.00.'],
+ fail: [['Path does not exist ... silver/payments', 'Run the three day1 scripts first (00, 02, 04).'], ['does not support identity column', 'Expected locally; the script already uses row_number() instead.'], ['Table already exists / version conflict', 'Delete day1/output/delta_warehouse and run again.']]};
+
+const S = [
+ {t: 'Concepts first', s: 'what and why', c: 'var(--accent)', layer: 'start', concepts: true},
+ {t: 'Start: one wide table', s: 'Silver, 13 rows', c: 'var(--silver)', layer: 'silver', view: 'silver',
+  what: 'This is Silver from flow 1: 13 clean payments. Look at C01: "Asha Rao, Delhi" is repeated on 3 rows. Customer and merchant details are copied onto every payment.',
+  why: 'Repeating details wastes space, and when Asha moves to Mumbai, overwriting "Delhi" would rewrite history for her old payments.',
+  py: 'silver = spark.read.table("silver.payments")   <span class="cm"># 13 rows, 20 columns</span>', sql: 'SELECT * FROM silver.payments;'},
+ {t: 'Small dimensions', s: 'merchant, date', c: 'var(--gold)', layer: 'dimension', view: 'dims',
+  what: 'Each merchant appears once in dim_merchant, with a surrogate key (merchant_sk 1 to 5). dim_date has one row per day, with a key like 20261120.',
+  why: 'Describe each thing once. Facts will point to these rows with small number keys.',
+  py: 'dim_merchant = (silver.select("merchant_id", "merchant_name", "category").distinct()\n    .withColumn("merchant_sk", F.row_number().over(Window.orderBy("merchant_id"))))',
+  sql: 'CREATE TABLE gold.dim_merchant (\n  merchant_sk BIGINT GENERATED ALWAYS AS IDENTITY,   <span class="cm">-- Databricks</span>\n  merchant_id STRING, merchant_name STRING, category STRING);'},
+ {t: 'Customers: first load', s: 'SCD2, all current', c: 'var(--gold)', layer: 'dimension', view: 'cust0',
+  what: 'dim_customer gets one row per customer, each valid from 1 Nov, with no end date and is_current = true.',
+  why: 'valid_from, valid_to and is_current are what make history possible in the next step.',
+  py: 'dim_customer = customers.withColumn("valid_from", F.lit("2026-11-01"))\n    .withColumn("valid_to", F.lit(None)).withColumn("is_current", F.lit(True))',
+  sql: "INSERT INTO gold.dim_customer (customer_id, ..., valid_from, valid_to, is_current)\nSELECT customer_id, ..., DATE'2026-11-01', NULL, true FROM customers;"},
+ {t: 'A customer moves', s: 'SCD2 MERGE', c: 'var(--gold)', layer: 'SCD2', view: 'cust1',
+  what: 'On 21 Nov Asha Rao (C01) moves from Delhi to Mumbai. One MERGE does two things: it closes her Delhi row (valid_to = 21 Nov, is_current = false) and inserts a new Mumbai row with a new key, 7.',
+  why: 'Nothing is overwritten. Her old payments can still say "Delhi", her new ones "Mumbai".',
+  py: '<span class="cm"># the same MERGE, from Python</span>\nspark.sql(merge_sql)   <span class="cm"># updated 1, inserted 1</span>',
+  sql: "MERGE INTO gold.dim_customer t\nUSING (SELECT customer_id AS merge_key, * FROM changes        <span class=\"cm\">-- closes the old row</span>\n       UNION ALL SELECT NULL, * FROM changes) s                <span class=\"cm\">-- inserts the new one</span>\nON t.customer_id = s.merge_key AND t.is_current\nWHEN MATCHED THEN UPDATE SET is_current = false, valid_to = s.change_date\nWHEN NOT MATCHED AND s.merge_key IS NULL THEN INSERT (...);"},
+ {t: 'The fact table', s: 'keys + numbers', c: 'var(--bronze)', layer: 'fact', view: 'fact',
+  what: 'fact_transactions keeps one row per payment, but only keys (date_sk, customer_sk, merchant_sk) and numbers. Names live in the dimensions. Look at customer_sk for C01\'s payments: 1, 1, and then 7.',
+  why: 'Each payment is joined to the customer row that was valid on the payment date: before 21 Nov → key 1 (Delhi), from 21 Nov → key 7 (Mumbai).',
+  py: 'fact = (silver.join(dim_customer, (silver.customer_id == dim_customer.customer_id)\n            & (F.to_date("txn_start_ts") >= F.col("valid_from"))\n            & (F.to_date("txn_start_ts") < F.coalesce("valid_to", F.lit("9999-12-31"))))\n        .select("txn_id", "date_sk", "customer_sk", "merchant_sk", "amount", ...))',
+  sql: "SELECT p.txn_id, d.date_sk, c.customer_sk, m.merchant_sk, p.amount, ...\nFROM silver.payments p\nJOIN gold.dim_customer c ON p.customer_id = c.customer_id\n  AND CAST(p.txn_start_ts AS DATE) >= c.valid_from\n  AND CAST(p.txn_start_ts AS DATE) <  COALESCE(c.valid_to, DATE'9999-12-31')\nJOIN gold.dim_merchant m ON p.merchant_id = m.merchant_id;"},
+ {t: 'SCD2 in action', s: 'which city?', c: 'var(--gold)', layer: 'SCD2', view: 'scd',
+  what: 'Asha\'s 20 Nov payments (T1001, T1006) belong to her Delhi row. Her 21 Nov payment (T1016) belongs to her Mumbai row.',
+  why: 'Reports by city stay true to the past. If we had overwritten Delhi with Mumbai, Delhi would lose ₹1,250 of history.',
+  py: 'fact.join(dim_customer, "customer_sk").filter("customer_id = \'C01\'")', sql: "SELECT f.txn_id, c.city, c.valid_from, c.valid_to\nFROM gold.fact_transactions f JOIN gold.dim_customer c USING (customer_sk)\nWHERE c.customer_id = 'C01';"},
+ {t: 'Gold KPIs', s: 'per day, per city', c: 'var(--gold)', layer: 'gold', view: 'gold',
+  what: 'Two Gold tables for dashboards: successful value per day, and successful value per customer city at the time of payment. Mumbai\'s ₹6,420 includes Asha\'s ₹820 from 21 Nov; Delhi keeps her ₹1,250 from 20 Nov.',
+  why: 'Gold answers business questions directly. Dashboards read these small tables, not 20,000 raw rows.',
+  py: 'gold = (fact.join(dim_date, "date_sk").groupBy("calendar_date")\n            .agg(F.count("*").alias("txns"), F.sum(...).alias("success_value")))',
+  sql: "SELECT d.calendar_date, COUNT(*) AS txns,\n       SUM(CASE WHEN f.status = 'SUCCESS' THEN f.amount END) AS success_value\nFROM gold.fact_transactions f JOIN gold.dim_date d USING (date_sk)\nGROUP BY d.calendar_date;"},
+ {t: 'Reconcile', s: 'Gold = Silver', c: 'var(--ok)', layer: 'check', view: 'recon',
+  what: 'Gold must tell the same story as Silver: the same 13 payments and the same ₹11,715 of successful value.',
+  why: 'If a join is wrong (for example, two customer versions both match a date), facts double. This check catches it.',
+  py: 'assert fact.count() == silver.count()', sql: "SELECT (SELECT COUNT(*) FROM silver.payments) AS silver_rows,\n       (SELECT COUNT(*) FROM gold.fact_transactions) AS fact_rows;"},
+ {t: 'The whole picture', s: 'the star', c: 'var(--accent)', layer: 'flow', view: 'diagram',
+  what: 'The fact table sits in the middle; dimensions describe who, what and when. SCD2 keeps two rows for Asha so every payment points to the right city.',
+  why: 'Three things to remember: facts hold keys and numbers, dimensions describe, SCD2 keeps history instead of overwriting it.',
+  py: '<span class="cm"># the whole model in four tables</span>\ngold.dim_customer  gold.dim_merchant  gold.dim_date  gold.fact_transactions', sql: 'SELECT ... FROM gold.fact_transactions f\nJOIN gold.dim_customer c USING (customer_sk)\nJOIN gold.dim_merchant m USING (merchant_sk)\nJOIN gold.dim_date d USING (date_sk);'},
+ {t: 'Run it yourself', s: 'files and commands', c: 'var(--ok)', layer: 'practice', runit: true},
+];
+
+let cur = 0, lang = 'py', follow = 'C01', timer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? 'NULL' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const custOf = (sk) => DIM_C1.find((r) => r[0] === sk);
+function tbl(cols, rows, rowCls, cellCls){
+  return `<table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr class="${rowCls ? rowCls(r, i) : ''}">${r.map((v, j) => `<td class="${cellCls ? cellCls(r, j) : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const isFollowedFact = (r) => { const c = custOf(r[2]); return c && c[1] === follow; };
+function view(st){
+  if (st.concepts) return conceptsHTML(CONCEPT);
+  if (st.runit) return runHTML(RUN);
+  if (st.view === 'silver') return tbl(SCOLS, SILVER, (r) => r[1] === follow ? 'track' : '', (r, j) => r[1] === 'C01' && (j === 2 || j === 3) ? 'chg' : '') + `<p class="small" style="margin-top:6px">Yellow: the same name and city copied onto every C01 payment.</p>`;
+  if (st.view === 'dims') return `<div class="pair"><div>${'<h3 style="margin:0 0 6px">gold.dim_merchant</h3>' + tbl(['merchant_sk', 'merchant_id', 'merchant_name', 'category'], DIM_M, null, (r, j) => j === 0 ? 'new' : '')}</div><div>${'<h3 style="margin:0 0 6px">gold.dim_date</h3>' + tbl(['date_sk', 'calendar_date', 'day_name'], DIM_D, null, (r, j) => j === 0 ? 'new' : '')}</div></div><p class="small">Green column: the surrogate key the warehouse gives each row.</p>`;
+  if (st.view === 'cust0') return tbl(CCOLS, DIM_C0, (r) => r[1] === follow ? 'track' : '', (r, j) => j >= 5 ? 'new' : (j === 0 ? 'new' : ''));
+  if (st.view === 'cust1') return tbl(CCOLS, DIM_C1, (r) => (r[0] === 7 ? 'newr ' : '') + (r[1] === follow ? 'track' : ''), (r, j) => r[0] === 1 && (j === 6 || j === 7) ? 'chg' : '') +
+    `<p class="small" style="margin-top:6px">Yellow: Asha's Delhi row is closed (valid_to = 2026-11-21, is_current = false). Green: her new Mumbai row, key 7. MERGE result: 1 updated, 1 inserted.</p>`;
+  if (st.view === 'fact') return tbl(FCOLS, FACT, (r) => isFollowedFact(r) ? 'track' : '', (r, j) => j === 2 && custOf(r[2])[1] === 'C01' ? 'chg' : (j >= 1 && j <= 3 ? 'new' : '')) + `<p class="small" style="margin-top:6px">Green: keys pointing to dimensions. Yellow: C01's customer key, 1 before 21 Nov and 7 after.</p>`;
+  if (st.view === 'scd') return tbl(['txn_id', 'paid_on', 'customer_sk', 'city', 'valid_from', 'valid_to'], [['T1001', '2026-11-20', 1, 'Delhi', '2026-11-01', '2026-11-21'], ['T1006', '2026-11-20', 1, 'Delhi', '2026-11-01', '2026-11-21'], ['T1016', '2026-11-21', 7, 'Mumbai', '2026-11-21', null]], (r) => r[2] === 7 ? 'newr' : '') +
+    `<div class="scdline"><div class="seg old">Delhi · key 1<br><span class="small">1 Nov → 21 Nov</span><br><b>T1001, T1006</b></div><div class="seg new">Mumbai · key 7<br><span class="small">21 Nov → today</span><br><b>T1016</b></div></div>`;
+  if (st.view === 'gold') return `<div class="pair"><div><h3 style="margin:0 0 6px">gold.daily_payment_metrics</h3>${tbl(['calendar_date', 'txns', 'success_value', 'success_rate_pct'], DAILY)}</div><div><h3 style="margin:0 0 6px">success value by city (at time of payment)</h3>${tbl(['city', 'txns', 'success_value'], CITY, (r) => r[0] === 'Mumbai' || r[0] === 'Delhi' ? 'track' : '')}</div></div>
+    <p class="small">Mumbai ₹6,420 = Ravi Kumar's ₹5,600 + Asha's ₹820 (paid after she moved). Delhi ₹1,250 = Asha's payment from before. The daily numbers are the same as in flow 1.</p>`;
+  if (st.view === 'recon') return tbl(['silver_rows', 'fact_rows', 'silver_success_value', 'gold_success_value'], [[13, 13, '11715.00', '11715.00']], null, () => 'new') + `<p class="recon" style="margin-top:10px">13 = 13 and ₹11,715 = ₹11,715 <span class="eq">✓</span></p>`;
+  if (st.view === 'diagram') return diagram() + changes();
+  return '';
+}
+function diagram(){
+  const W = 980, H = 470;
+  const box = (x, y, w, h, title, lines, color) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--surface)" stroke="${color}" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="6" rx="3" fill="${color}"/>
+    <text x="${x + w / 2}" y="${y + 28}" text-anchor="middle" class="dt">${title}</text>${lines.map((l, i) => `<text x="${x + 14}" y="${y + 52 + i * 18}" class="dl" style="font-size:12px">${l}</text>`).join('')}</g>`;
+  const ln = (x1, y1, x2, y2, label, lx, ly) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="var(--muted)" stroke-width="3" fill="none"/>${label ? `<text x="${lx}" y="${ly}" text-anchor="middle" class="dl">${label}</text>` : ''}`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="flowsvg" role="img" aria-label="Star schema">`;
+  s += ln(370, 225, 250, 180, '', 0, 0) + ln(610, 225, 760, 160, '', 0, 0) + ln(490, 320, 490, 375, '', 0, 0);
+  const tag = (x, y, t) => `<rect x="${x - 44}" y="${y - 13}" width="88" height="19" rx="9" fill="var(--sunk)" stroke="var(--line)"/><text x="${x}" y="${y + 1}" text-anchor="middle" class="dl">${t}</text>`;
+
+  s += box(370, 170, 240, 150, 'fact_transactions', ['txn_id', 'date_sk · customer_sk · merchant_sk', 'amount · status · seconds', '13 rows'], 'var(--bronze)');
+  s += box(20, 10, 330, 170, 'dim_customer (SCD2)', ['1 · C01 Asha Rao · Delhi · until 21 Nov', '7 · C01 Asha Rao · Mumbai · current', '2–6 · other customers', '7 rows for 6 customers'], 'var(--gold)');
+  s += box(660, 10, 300, 150, 'dim_merchant', ['1 BookMart · 2 QuickFood', '3 TravelGo · 4 PharmaPlus', '5 GadgetHub', '5 rows'], 'var(--gold)');
+  s += box(380, 375, 220, 90, 'dim_date', ['20261120 · 20261121 · 20261122'], 'var(--gold)');
+  s += `<text x="20" y="230" class="ds" text-anchor="start">T1001, T1006 → key 1 (Delhi)</text><text x="20" y="250" class="ds" text-anchor="start">T1016 → key 7 (Mumbai)</text>`;
+  s += `<text x="660" y="250" class="dk" fill="var(--ok)">Gold = Silver ✓</text><text x="660" y="272" class="ds" text-anchor="start">13 rows · ₹11,715 successful</text>`;
+  s += tag(300, 214, 'customer_sk') + tag(700, 205, 'merchant_sk') + tag(540, 350, 'date_sk');
+  s += `<text x="660" y="330" class="ds" text-anchor="start">Gold tables read this star:</text><text x="660" y="350" class="ds" text-anchor="start">daily metrics · value by city</text>`;
+  return s + '</svg>';
+}
+function changes(){
+  const C = [
+    ['Wide row → keys', 'var(--bronze)', 'Names move out; the fact keeps keys and numbers.', [['T1001 · C01 · Asha Rao · Delhi · M01 · BookMart · 1250', 'T1001 · <b>customer_sk 1 · merchant_sk 1</b> · 1250']]],
+    ['Surrogate key', 'var(--gold)', 'The warehouse gives each row its own number.', [['merchant M03 TravelGo', '<b>merchant_sk 3</b> · M03 · TravelGo']]],
+    ['SCD2: close old', 'var(--gold)', 'The old version gets an end date.', [['C01 · Delhi · valid_to <s>NULL</s> · current <s>true</s>', 'C01 · Delhi · valid_to <b>2026-11-21</b> · current <b>false</b>']]],
+    ['SCD2: add new', 'var(--gold)', 'A new row with a new key.', [['(no Mumbai row)', '<b>key 7</b> · C01 · Mumbai · from 2026-11-21 · current']]],
+    ['Right version per date', 'var(--accent)', 'Each payment links to the row valid that day.', [['T1016 paid 21 Nov', 'customer_sk <b>7</b> (Mumbai)'], ['T1001 paid 20 Nov', 'customer_sk <b>1</b> (Delhi)']]],
+    ['Facts → Gold', 'var(--ok)', 'Many rows become one per day or city.', [['8 facts on 20 Nov', '<b>1 row</b>: 8 txns · ₹4,945 · 62.5%']]],
+  ];
+  return `<h3 style="margin:18px 0 4px">What happens to the data, before → after</h3><p class="small" style="margin:0 0 10px">Real rows from the local run.</p>
+  <div class="chg-grid">${C.map(([t, c, d, ex], i) => `<div class="chgc" style="--c:${c}"><div class="chgh"><span class="num">${i + 1}</span><b>${t}</b></div><p class="small">${d}</p>
+    ${ex.map(([a, b]) => `<div class="ba"><div class="b4">${a}</div><div class="arr">→</div><div class="af">${b}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
+function journey(id){
+  const rows = DIM_C1.filter((r) => r[1] === id);
+  const pays = FACT.filter((r) => custOf(r[2])[1] === id).map((r) => `${r[0]} (${String(r[1]).slice(6)} Nov) → key ${r[2]}`);
+  return `${rows.map((r) => `key ${r[0]}: ${r[3]}${r[6] ? ' until ' + r[6].slice(5) : ' (current)'}`).join(' · ')} · payments: ${pays.join(', ')}`;
+}
+
+/* ---------- first tab (concepts) and last tab (run it yourself) ---------- */
+function conceptsHTML(c){
+  return `<div class="cpt"><div class="cpt-hero"><span class="label">The problem</span><p class="big">${c.problem}</p>
+    <span class="label">The flow in one line</span><p class="oneline">${c.oneLine}</p></div>
+    <h3>Words you will meet</h3><div class="terms">${c.terms.map(([t, m, a]) => `<div class="term"><b>${t}</b><p>${m}</p><p class="small">Think of it as: ${a}</p></div>`).join('')}</div>
+    <h3>What you will see on this page</h3><ol class="plan">${c.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <p class="why"><b>Before you start:</b> ${c.tip}</p></div>`;
+}
+function runHTML(r){
+  const block = (cmd) => `<div class="cmd"><pre>${cmd}</pre><button class="copy" data-copy="${cmd.replace(/"/g, '&quot;')}">Copy</button></div>`;
+  return `<div class="cpt"><h3>Option A · On your laptop in VS Code (no Azure)</h3>
+    <ol class="runlist"><li><b>Open VS Code</b> → File → Open Folder → <code>WorldBank-DataAnalytics/VSCode-Spark-Basics</code> → Terminal → New Terminal.</li>
+    <li><b>Go to the Day 1 folder:</b>${block(r.cd)}</li>
+    ${r.vscode.map(([cmd, why, expect]) => `<li><b>${why}</b>${block(cmd)}${expect ? `<div class="expect"><span class="label">You should see</span><pre>${expect}</pre></div>` : ''}</li>`).join('')}</ol>
+    <h3>Option B · In Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul>
+    <h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.copy'); if (!b) return;
+  const t = b.dataset.copy; const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); };
+  try { navigator.clipboard.writeText(t).then(done, () => { b.previousElementSibling && window.getSelection().selectAllChildren(b.previousElementSibling); }); } catch (x) { window.getSelection().selectAllChildren(b.previousElementSibling); } });
+function render(){
+  const st = S[cur];
+  $('rail').innerHTML = S.map((s, i) => `<button class="st ${i === cur ? 'on' : i < cur ? 'done' : ''}" data-i="${i}" style="--c:${s.c}"><b>${i}. ${s.t}</b><span>${s.s}</span></button>`).join('');
+  $('rail').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { stop(); cur = +b.dataset.i; render(); });
+  $('counts').innerHTML = cur >= 3 ? `<span class="cnt">dim_customer ${cur >= 4 ? 7 : 6} rows</span>${cur >= 5 ? '<span class="cnt ok">facts 13</span>' : ''}` : '';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === S.length - 1;
+  $('tablehead').innerHTML = `<span class="layer" style="--c:${st.c}">${st.layer}</span> <b>${st.t}</b>`;
+  $('table').innerHTML = view(st);
+  document.querySelector('.main').classList.toggle('wide', st.view === 'diagram' || !!st.concepts || !!st.runit);
+  $('what').style.display = st.concepts || st.runit ? 'none' : '';
+  $('what').innerHTML = `<h2>${cur}. ${st.t}</h2><p>${st.what}</p><p class="why"><b>Why:</b> ${st.why}</p>
+    <div><div class="tabs"><button class="${lang === 'py' ? 'on' : ''}" data-l="py">PySpark</button><button class="${lang === 'sql' ? 'on' : ''}" data-l="sql">SQL</button></div><pre class="code">${lang === 'py' ? st.py : st.sql}</pre></div>
+    <p class="small">Same step in the real lab: <code>VSCode-Spark-Basics/day2/01_gold_model.py</code>, Day 2 notebook <code>d2_02_gold_model</code></p>`;
+  $('what').querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
+  $('chips').innerHTML = ['C01', 'C02', 'C03', 'C05'].map((id) => `<button class="chip ${id === follow ? 'on' : ''}" data-f="${id}">${id}</button>`).join(' ');
+  $('chips').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { follow = b.dataset.f; render(); });
+  $('jtxt').textContent = ' ' + journey(follow);
+}
+function stop(){ clearInterval(timer); timer = null; $('play').textContent = '▶ Play all'; }
+$('prev').onclick = () => { stop(); if (cur > 0) { cur--; render(); } };
+$('next').onclick = () => { stop(); if (cur < S.length - 1) { cur++; render(); } };
+$('play').onclick = () => { if (timer) return stop(); cur = 0; render(); $('play').textContent = '■ Stop'; timer = setInterval(() => { if (cur >= S.length - 1) return stop(); cur++; render(); }, 4000); };
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+render();
+window.__check = {facts: FACT.length, dimC: DIM_C1.length, cityTotal: CITY.reduce((s, r) => s + Number(r[2]), 0)};
+</script>
+</body>
+</html>

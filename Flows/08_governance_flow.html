@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Governance Flow: Grants, Filters, Masks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a step rail on top (raw → bronze → silver → gold), the live table in the middle,
+   and a "what just happened" panel with tiny code on the right. */
+:root{
+  --bg:#f1f3f6; --surface:#fff; --sunk:#f5f7fa; --ink:#162030; --muted:#5d6878; --line:#d8dee6;
+  --raw:#6b7280; --bronze:#b0672a; --silver:#6f7f95; --gold:#c39a12; --accent:#2f5fb8;
+  --ok:#1d7a4a; --ok-soft:#e1f3e8; --bad:#c03a2b; --bad-soft:#fbe6e2; --chg:#fff2c6;
+  --code-bg:#0f1726; --code-ink:#dce6f3;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c121c; --surface:#141d2b; --sunk:#101826; --ink:#e5ebf3; --muted:#9aa6b6; --line:#27344a;
+  --ok:#62d398; --ok-soft:#10301f; --bad:#ff8c7a; --bad-soft:#3a1712; --chg:#3a3010; --accent:#8fb0f2; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:1300px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left))}
+h1,h2,h3{font-family:var(--display);margin:0}
+h1{font-size:clamp(1.4rem,2.6vw,2rem)}
+.lede{color:var(--muted);max-width:75ch;margin:6px 0 14px}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.st{appearance:none;flex:1 0 118px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;border-top:4px solid var(--c,var(--line))}
+.st b{display:block;font:700 .8rem var(--display)}
+.st span{font-size:.74rem;color:var(--muted)}
+.st.on{outline:2px solid var(--accent);background:var(--sunk)}
+.st.done{opacity:.75}
+.layer{display:inline-block;font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:2px 8px;border-radius:999px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+.btn.q{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.counts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.cnt{font:600 .8rem var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+.cnt.bad{color:var(--bad)} .cnt.ok{color:var(--ok)}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:.8rem/1.4 var(--mono)}
+th{text-align:left;background:var(--sunk);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr.gone td{background:var(--bad-soft);text-decoration:line-through;color:var(--muted)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+tr.track td{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
+td.chg{background:var(--chg);font-weight:600}
+td.chg s{color:var(--muted);font-weight:400;margin-right:4px}
+td.new{background:var(--ok-soft)}
+.raw{font:.76rem/1.6 var(--mono);background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.raw .badline{color:#ff9d8a}
+.what{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.what>*{min-width:0}
+.what p{margin:0}
+.why{border-left:4px solid var(--accent);padding:6px 10px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.95rem}
+.tabs{display:flex;gap:4px}
+.tabs button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px 6px 0 0;padding:4px 10px;cursor:pointer;font-weight:600;font-size:.82rem}
+.tabs button.on{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:0 8px 8px 8px;padding:10px 12px;font:.78rem/1.55 var(--mono);overflow-x:auto;white-space:pre}
+.cm{color:#8fa3bb}
+.track-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.86rem}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;cursor:pointer;font:600 .78rem var(--mono)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.journey{font-size:.9rem;display:grid;gap:4px;margin:0;padding-left:18px}
+.recon{font:600 .95rem var(--mono)}
+.recon .eq{color:var(--ok)}
+.small{font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){tr{transition:background .4s}}
+
+.main.wide{grid-template-columns:minmax(0,1fr)}
+.flowsvg{width:100%;min-width:760px;height:auto;display:block}
+.flowsvg .dt{font:700 15px var(--display);fill:var(--ink)}
+.flowsvg .dn{font:800 30px var(--display)}
+.flowsvg .ds{font:500 12.5px var(--body);fill:var(--muted)}
+.flowsvg .dl{font:600 11px var(--body);fill:var(--muted)}
+.flowsvg .dk{font:700 16px var(--mono)}
+
+.chg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.chg-grid{grid-template-columns:minmax(0,1fr)}}
+.chgc{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px 12px;background:var(--surface);display:grid;gap:6px;align-content:start}
+.chgc p{margin:0}
+.chgh{display:flex;gap:8px;align-items:center}
+.chgh .num{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:700 .75rem var(--body)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;font:.78rem/1.4 var(--mono)}
+.ba .b4,.ba .af{overflow-wrap:anywhere}
+.ba .b4{background:var(--bad-soft);border-radius:6px;padding:5px 7px}
+.ba .af{background:var(--ok-soft);border-radius:6px;padding:5px 7px}
+.ba s{color:var(--bad)}
+.ba .arr{font-weight:800;color:var(--muted)}
+
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+@media (max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+.mini{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:.85rem;background:var(--sunk)}
+.mini.ck{border-color:var(--ok)}
+.file{font:.78rem var(--mono);padding:3px 6px;border-radius:6px;background:var(--surface)}
+.file.done{color:var(--ok)}
+.file.trk{outline:2px solid var(--accent)}
+tr.newr td{background:var(--ok-soft)}
+tr.dupr td{background:var(--bad-soft)}
+.runline{font:600 .9rem var(--mono);margin:0 0 8px}
+.runline.bad{color:var(--bad)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px;display:grid;gap:2px;background:var(--surface)}
+.mode.ok{--c:var(--ok)} .mode.warn{--c:#c08a12} .mode.bad{--c:var(--bad)}
+.mode .mn{font:800 1.8rem var(--display);color:var(--c)}
+.mode p{margin:0;font-size:.86rem}
+
+.split2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-bottom:10px;align-items:start}
+@media (max-width:600px){.split2{grid-template-columns:minmax(0,1fr)}}
+.file.cur{background:var(--accent);color:#fff;font-weight:700}
+.file.cur .small{color:#fff}
+.file.later{opacity:.35}
+.vnote{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1.05rem}
+td.tagnew{color:var(--ok);font-weight:700;font-family:var(--body)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+
+.cpt{display:grid;gap:12px}
+.cpt h3{margin:6px 0 0}
+.cpt-hero{background:var(--sunk);border-radius:12px;padding:14px;display:grid;gap:4px}
+.cpt .label{font:700 .7rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cpt .big{font-size:1.1rem;margin:0 0 6px}
+.cpt .oneline{font:600 1rem var(--mono);margin:0;color:var(--accent)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.term p{margin:4px 0 0}
+.plan{margin:0;padding-left:22px;display:grid;gap:4px}
+.runlist{margin:0;padding-left:22px;display:grid;gap:10px}
+.cmd{display:flex;gap:6px;align-items:stretch;margin-top:6px}
+.cmd pre{flex:1;margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 10px;font:.78rem/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.copy{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;cursor:pointer;font-weight:700}
+.expect{margin-top:6px;border:1px solid var(--ok);border-radius:8px;padding:6px 10px;background:var(--ok-soft)}
+.expect pre{margin:4px 0 0;font:.76rem/1.5 var(--mono);white-space:pre-wrap}
+ul.checks{margin:0;padding-left:4px;list-style:none;display:grid;gap:4px}
+
+.scdline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:12px;border-radius:10px;overflow:hidden;text-align:center;font-size:.9rem}
+.scdline .seg{padding:10px}
+.scdline .old{background:var(--chg)} .scdline .new{background:var(--ok-soft)}
+
+table.grid td.ok,table.grid td.no{text-align:center;font-weight:800}
+td.ok{color:var(--ok);background:var(--ok-soft)} td.no{color:var(--bad);background:var(--bad-soft)}
+span.no{color:var(--bad);font-weight:700}
+th.rot{height:120px;vertical-align:bottom;padding:4px 2px}
+th.rot span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.72rem;white-space:nowrap}
+.pbar{display:block;height:12px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.pbar i{display:block;height:100%}
+.gauge{display:grid;gap:10px;margin:10px 0}
+.gbar{position:relative;height:34px;background:var(--sunk);border-radius:8px;border:1px solid var(--line)}
+.gbar i{display:block;height:100%;background:var(--bad);border-radius:8px 0 0 8px}
+.gbar .thr{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink)}
+.gbar .thr em{position:absolute;top:-22px;left:-40px;font:600 .75rem var(--mono);font-style:normal;white-space:nowrap}
+.gnum{font-size:1.1rem} .gnum b{font:800 1.8rem var(--display);color:var(--bad)}
+.verdict{font:800 1.1rem var(--display);padding:10px 14px;border-radius:10px}
+.verdict.halt{background:var(--bad-soft);color:var(--bad);border:2px solid var(--bad)}
+.st-ACCEPTED{color:var(--accent)} .st-FIXED{color:var(--ok)} .st-NEW{color:var(--bad)}
+
+.srcs{display:grid;gap:10px;margin-top:10px;grid-template-columns:minmax(0,1fr)}
+.srcs>div{min-width:0}
+.what code{overflow-wrap:anywhere}
+.raw{max-width:100%}
+.srcs pre.code{border-radius:8px}
+.dbxonly{border:2px solid var(--accent);background:var(--blue-soft,var(--sunk));border-radius:10px;padding:10px 12px;font-weight:600}
+
+.dagsvg{width:100%;min-width:900px;height:auto;display:block}
+.dagsvg .trk rect{filter:drop-shadow(0 0 4px var(--accent))}
+.legend3{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;margin-top:6px;color:var(--muted)}
+.legend3 i{display:inline-block;width:14px;height:10px;border:3px solid;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+.treebox{display:grid;gap:8px;font-size:.95rem}
+.lvl{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.lvl.l2{margin-left:28px}.lvl.l3{margin-left:56px;border-left:4px solid var(--gold)}
+.tag{font:700 .7rem var(--body);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.tested{background:var(--ok-soft);color:var(--ok)} .tag.rule{background:var(--chg);color:var(--ink)}
+.note{border:1px solid #c08a12;background:var(--chg);border-radius:10px;padding:8px 12px;font-size:.9rem}
+.lin2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.ln2{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--sunk);font-size:.85rem}
+.ln2.hl{border-color:var(--gold);background:var(--surface)}
+.la2{font-weight:800;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Governance flow: the same query, a different answer for each person</h1>
+  <p class="lede">One customer table, many readers. Press <b>Next</b> to apply Unity Catalog grants, a row filter and column masks, then see the real result from Day 2: the lab user saw <b>54 of 200</b> rows, with personal details masked. What was not tested is marked clearly.</p>
+  <div class="rail" id="rail"></div>
+  <div class="bar">
+    <button class="btn q" id="prev">← Back</button>
+    <button class="btn" id="next">Next step →</button>
+    <button class="btn q" id="play">▶ Play all</button>
+    <div class="counts" id="counts"></div>
+  </div>
+  <div class="track-row card" style="margin-bottom:12px"><b>Follow one person:</b><span id="chips"></span><span class="small" id="jtxt"></span></div>
+  <div class="main">
+    <div class="card"><div id="tablehead" style="margin-bottom:8px"></div><div class="tw" id="table"></div></div>
+    <div class="card what" id="what"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* Real results from the Day 2 workspace run on 26 Nov 2026 (notebook d2_04_unity_catalog, Day2-Evidence screenshot 51). */
+const SEEN = [['***001','Customer 001','Lucknow','North','Premium','***161','***com'],['***008','Customer 008','Jaipur','North','SME','***997','***com'],['***011','Customer 011','Jaipur','North','SME','***771','***com'],
+ ['***014','Customer 014','Jaipur','North','Retail','***136','***com'],['***015','Customer 015','Lucknow','North','Premium','***128','***com'],['***016','Customer 016','Delhi','North','Retail','***139','***com'],
+ ['***019','Customer 019','Delhi','North','Retail','***385','***com'],['***027','Customer 027','Delhi','North','Premium','***548','***com'],['***028','Customer 028','Delhi','North','Retail','***197','***com'],['***031','Customer 031','Delhi','North','Premium','***879','***com']];
+const COLS = ['customer_id','customer_name','city','region','segment','phone','email'];
+const GRANTS = [['payflow_analysts','USE CATALOG','catalog payflow_analytics'],['payflow_analysts','USE SCHEMA','schema reporting'],['payflow_analysts','SELECT','table customer_profile'],['payflow_analysts','SELECT','view bank_performance'],
+ ['payflow_engineers','USE CATALOG','catalog payflow_analytics'],['payflow_engineers','USE SCHEMA, CREATE TABLE, MODIFY, SELECT','schema reporting']];
+const FILTER = "CREATE OR REPLACE FUNCTION payflow_analytics.reporting.region_filter(region STRING)\n  RETURN IF(is_account_group_member('payflow_engineers'), true, region = 'North');\n\nALTER TABLE payflow_analytics.reporting.customer_profile\n  SET ROW FILTER payflow_analytics.reporting.region_filter ON (region);";
+const MASK = "CREATE OR REPLACE FUNCTION payflow_analytics.reporting.mask_pii(value STRING)\n  RETURN CASE WHEN is_account_group_member('payflow_engineers') THEN value\n              ELSE concat('***', right(value, 3)) END;\n\nALTER TABLE ... ALTER COLUMN customer_id SET MASK payflow_analytics.reporting.mask_pii;\nALTER TABLE ... ALTER COLUMN phone       SET MASK payflow_analytics.reporting.mask_pii;\nALTER TABLE ... ALTER COLUMN email       SET MASK payflow_analytics.reporting.mask_pii;";
+const WHO = [
+ {id: 'tested', name: 'test-user-01 (the lab user)', rows: '54 of 200', ids: 'masked (***001)', status: 'tested', note: 'Real result on 26 Nov. Not in payflow_engineers, so the filter and masks applied.'},
+ {id: 'analyst', name: 'Analyst (payflow_analysts)', rows: '54 of 200 (North only)', ids: 'masked', status: 'rule', note: 'Same rule path as the tested user. Expected, not separately tested: no analyst user was added.'},
+ {id: 'engineer', name: 'Engineer (payflow_engineers)', rows: 'all 200', ids: 'in clear', status: 'rule', note: 'is_account_group_member(\'payflow_engineers\') returns true. Expected, not tested: no user was in this group.'},
+ {id: 'none', name: 'Anyone else (no grant)', rows: 'none', ids: '—', status: 'rule', note: 'No USE CATALOG or SELECT: the query is refused. Not tested: test-user-02 was never added to the workspace.'},
+];
+
+const CONCEPT = {
+ problem: 'silver.customers_master holds names, phone numbers and emails for 200 customers. Analysts covering the North region need customer data, but only for their region and without personal details. Engineers need everything to build pipelines. One table must show each group only what it should see, and we must be able to prove it.',
+ oneLine: 'catalog → schema → table · GRANT to groups (least privilege) · row filter (which rows) · column mask (which values) · audit and lineage',
+ terms: [
+  ['Unity Catalog', 'Databricks\' governance layer: one place for permissions, masks, lineage and audit.', 'the building\'s security office'],
+  ['Catalog · schema · table', 'Three levels of naming and permissions: payflow_analytics.reporting.customer_profile.', 'building · floor · room'],
+  ['GRANT', 'Gives a group a privilege, such as SELECT on a table.', 'issuing a key card'],
+  ['Least privilege', 'Give each group only what its job needs, nothing more.', 'a cleaner\'s card opens corridors, not the server room'],
+  ['Row filter', 'A function that decides which rows each user sees.', 'a branch manager sees only their branch\'s accounts'],
+  ['Column mask', 'A function that changes what a value looks like for some users, such as ***161 instead of a phone number.', 'a card number printed as XXXX-1234 on a receipt'],
+  ['is_account_group_member', 'Checks at query time whether the person running the query is in a group.', 'the guard checking your badge'],
+  ['Lineage', 'Which tables a table was built from, recorded automatically.', 'a family tree for data'],
+ ],
+ steps: ['See what is exposed today', 'Organise the data: catalog, schema, table', 'Grant access to groups, as little as needed', 'Add a row filter: analysts see the North only', 'Add masks: personal details hidden', 'Query as the lab user: the real result', 'Compare who sees what, and what was not tested', 'Lineage, the whole picture, and run it yourself (on Databricks)'],
+ tip: 'The 54 of 200 rows and the masked values are real results from 26 Nov. Results for engineers and for users without access are what the rules do, and are labelled as not tested.'};
+const RUN = {cd: '', dbxOnly: true, vscode: [],
+ dbx: ['First, as a workspace admin: <b>Settings → Identity and access → Groups → Add group</b>: <code>payflow_analysts</code> and <code>payflow_engineers</code>. Add one user to each group to test both sides.',
+  'Run <code>Day2-Labs/notebooks/d2_04_unity_catalog.ipynb</code>: it creates the catalog, schema and table, applies 6 grants, the row filter and 3 masks, and shows what the current user sees.',
+  'Sign in as an analyst and as an engineer (or ask two participants) and run <code>SELECT * FROM payflow_analytics.reporting.customer_profile</code>. Compare the row counts and the masked columns.',
+  'Open <b>Catalog → payflow_analytics → reporting → customer_profile</b>: the <b>Permissions</b> tab shows the grants, and the <b>Lineage</b> tab shows it came from <code>silver.customers_master</code>.',
+  'Ask the admin to add <code>test-user-02</code> to the workspace (without any grant) to test a real "access denied".'],
+ check: ['A user outside payflow_engineers sees 54 of 200 rows, all region North.', 'customer_id, phone and email show as *** plus the last 3 characters.', 'SHOW GRANTS lists SELECT for payflow_analysts and MODIFY only for payflow_engineers.'],
+ fail: [['PRINCIPAL_DOES_NOT_EXIST', 'Create the two groups first (Settings → Groups).'], ['Cannot create catalog', 'You need the CREATE CATALOG privilege; the notebook falls back to a schema inside your lab catalog.'], ['Everyone still sees all rows', 'Check you are not in payflow_engineers, and that the table shows the row filter in DESCRIBE TABLE EXTENDED.']]};
+
+const S = [
+ {t: 'Concepts first', s: 'what and why', c: 'var(--accent)', layer: 'start', concepts: true},
+ {t: 'The problem', s: 'everyone sees everything', c: 'var(--bad)', layer: 'risk', view: 'problem',
+  what: 'silver.customers_master has 200 customers with phone and email. Without controls, anyone who can read the table sees every row and every phone number.', why: 'Customer phone numbers and emails are personal data. In a bank, giving them to everyone is an audit finding and a breach waiting to happen.',
+  py: 'spark.table("silver.customers_master").select("customer_id", "phone", "email").show()', sql: 'SELECT customer_id, phone, email FROM dbw_payflow_lab.silver.customers_master;'},
+ {t: 'Catalog → schema → table', s: 'organise', c: 'var(--gold)', layer: 'structure', view: 'tree',
+  what: 'A governed catalog, payflow_analytics, with a schema, reporting, holds the tables shared with analysts: customer_profile (copied from Silver) and bank_performance (a view of Gold).', why: 'Shared data lives in one clearly named place. Permissions are set there, not on every raw table.',
+  py: 'spark.sql("CREATE CATALOG IF NOT EXISTS payflow_analytics")\nspark.sql("CREATE SCHEMA IF NOT EXISTS payflow_analytics.reporting")', sql: "CREATE CATALOG IF NOT EXISTS payflow_analytics;\nCREATE SCHEMA IF NOT EXISTS payflow_analytics.reporting;\nCREATE OR REPLACE TABLE payflow_analytics.reporting.customer_profile AS\nSELECT customer_id, customer_name, city, region, segment, phone, email\nFROM dbw_payflow_lab.silver.customers_master;"},
+ {t: 'Grants', s: 'least privilege', c: 'var(--accent)', layer: 'grants', view: 'grants',
+  what: 'Six grants, all to groups. Analysts get only USE and SELECT on the reporting tables. Engineers also get CREATE TABLE and MODIFY on the schema. Nobody in the analyst group can change data or read Silver.', why: 'Grant to groups, never to people: when someone joins or leaves, you change the group, not twenty grants.',
+  py: 'for g in grants:\n    spark.sql(g)', sql: "GRANT USE CATALOG ON CATALOG payflow_analytics TO `payflow_analysts`;\nGRANT USE SCHEMA ON SCHEMA payflow_analytics.reporting TO `payflow_analysts`;\nGRANT SELECT ON TABLE payflow_analytics.reporting.customer_profile TO `payflow_analysts`;"},
+ {t: 'Row filter', s: 'which rows', c: 'var(--gold)', layer: 'filter', view: 'filter',
+  what: 'A function decides, row by row: if the person running the query is in payflow_engineers, show the row; otherwise show it only if region = \'North\'. It is attached to the table, so it applies to every query, dashboard and notebook.', why: 'One table, one rule, enforced everywhere. No "North-only copy" to keep in sync.',
+  py: 'spark.sql(FILTER_SQL)', sql: FILTER},
+ {t: 'Column masks', s: 'which values', c: 'var(--gold)', layer: 'mask', view: 'mask',
+  what: 'A second function hides personal values: engineers see them in clear, everyone else sees *** plus the last 3 characters. It is attached to customer_id, phone and email.', why: 'Analysts can still count and group customers, but cannot call or email them.',
+  py: 'spark.sql(MASK_SQL)', sql: MASK},
+ {t: 'Query as the lab user', s: 'the real result', c: 'var(--ok)', layer: 'tested', view: 'seen',
+  what: 'The lab user (test-user-01, not an engineer) ran SELECT * on customer_profile: 54 of 200 rows came back, all North, with customer_id, phone and email masked.', why: 'This is the proof. The same SELECT, a different person, a different answer.',
+  py: 'visible = spark.table("payflow_analytics.reporting.customer_profile")\nprint(visible.count(), "of", 200)   <span class="cm"># 54 of 200</span>', sql: 'SELECT * FROM payflow_analytics.reporting.customer_profile;\n<span class="cm">-- 54 rows, North only, masked</span>'},
+ {t: 'Who sees what', s: 'tested and expected', c: 'var(--accent)', layer: 'matrix', view: 'who',
+  what: 'One table, four kinds of people. Only the first row was tested in the course workspace; the others follow from the rules, and are marked so.', why: 'Say exactly what was proven. Before go-live, every row of this table should be tested with a real user.',
+  py: "spark.sql(\"SELECT is_account_group_member('payflow_engineers') AS engineer\").show()", sql: "SELECT is_account_group_member('payflow_engineers') AS engineer,\n       is_account_group_member('payflow_analysts')  AS analyst;"},
+ {t: 'Unauthorized access', s: 'what is blocked', c: 'var(--bad)', layer: 'blocked', view: 'denied',
+  what: 'Analysts hold only SELECT on reporting. An UPDATE, a DROP, or a read of dbw_payflow_lab.silver would be refused. A real "access denied" test needs a second user; test-user-02 was never added to the workspace, so it was not run.', why: 'Test the "no" as carefully as the "yes": most data leaks come from access that was never meant to exist.',
+  py: 'spark.sql("SHOW GRANTS `payflow_analysts` ON SCHEMA payflow_analytics.reporting").show()', sql: "SHOW GRANTS `payflow_analysts` ON TABLE payflow_analytics.reporting.customer_profile;\n<span class=\"cm\">-- as an analyst, this would be refused:</span>\nUPDATE payflow_analytics.reporting.customer_profile SET city = 'X';"},
+ {t: 'Lineage', s: 'where it came from', c: 'var(--accent)', layer: 'lineage', view: 'lineage',
+  what: 'Unity Catalog records automatically that customer_profile was built from silver.customers_master, and bank_performance from gold.gold_bank_performance. Nobody had to document it.', why: 'When a source changes or is found to be wrong, lineage tells you every table and dashboard affected.',
+  py: 'spark.sql("DESCRIBE TABLE EXTENDED payflow_analytics.reporting.customer_profile").show()', sql: 'DESCRIBE TABLE EXTENDED payflow_analytics.reporting.customer_profile;\n<span class="cm">-- UI: Catalog → table → Lineage</span>'},
+ {t: 'The whole picture', s: 'one diagram', c: 'var(--accent)', layer: 'flow', view: 'diagram',
+  what: 'A query passes three checks: the grant (may you read this table?), the row filter (which rows?), the masks (which values?). The same SELECT returns different answers for different people.', why: 'Three things to remember: grant to groups, filter rows, mask values. Then test with real users.',
+  py: '<span class="cm"># the rules live on the table, not in the query</span>', sql: 'SELECT * FROM payflow_analytics.reporting.customer_profile;'},
+ {t: 'Run it yourself', s: 'on Databricks', c: 'var(--ok)', layer: 'practice', runit: true},
+];
+
+let cur = 0, lang = 'sql', follow = 'tested', timer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '—' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const tbl = (cols, rows, cc) => `<table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v, j) => `<td class="${cc ? cc(r, j) : ''}" style="white-space:normal">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function view(st){
+  if (st.concepts) return conceptsHTML(CONCEPT);
+  if (st.runit) return runHTML(RUN);
+  if (st.view === 'problem') return `<div class="pair"><div class="mini" style="border-color:var(--bad)"><b>silver.customers_master · 200 rows</b><div class="file">customer_id · customer_name · city · region · segment</div><div class="file" style="color:var(--bad)">phone · email (personal data)</div><div class="file">regions: North, West, South, East</div></div>
+    <div class="mini"><b>Who needs what</b><div class="file">Analysts (North team): North customers, no phone or email</div><div class="file">Engineers: everything, to build pipelines</div><div class="file">Anyone else: nothing</div></div></div>`;
+  if (st.view === 'tree') return `<div class="treebox"><div class="lvl l1">📚 catalog <b>payflow_analytics</b></div><div class="lvl l2">📂 schema <b>reporting</b></div><div class="lvl l3">🗂 table <b>customer_profile</b> <span class="small">← copied from dbw_payflow_lab.silver.customers_master (200 rows)</span></div><div class="lvl l3">👁 view <b>bank_performance</b> <span class="small">← reads dbw_payflow_lab.gold.gold_bank_performance</span></div></div>`;
+  if (st.view === 'grants') return tbl(['group', 'privilege', 'on'], GRANTS, (r, j) => j === 1 && /MODIFY/.test(r[1]) ? 'chg' : '') + `<p class="small" style="margin-top:6px">Real list applied on 26 Nov: "6 grants OK". Yellow: only engineers can change data.</p>`;
+  if (st.view === 'filter') return `<pre class="code">${esc(FILTER)}</pre><div class="pair" style="margin-top:10px"><div class="mini ck"><b>Engineer runs the query</b><div class="file done">is_account_group_member(...) = true → every row passes</div><div class="file done">200 rows</div></div><div class="mini"><b>Anyone else runs it</b><div class="file">is_account_group_member(...) = false → keep only region = 'North'</div><div class="file" style="color:var(--bad)">54 rows (146 hidden)</div></div></div>`;
+  if (st.view === 'mask') return `<pre class="code">${esc(MASK)}</pre><div class="ba" style="margin-top:10px"><div class="b4">phone of Customer 001 (clear value, seen by engineers)</div><div class="arr">→</div><div class="af">what others see: <b>***161</b></div></div>
+    <div class="ba" style="margin-top:6px"><div class="b4">customer_id C001</div><div class="arr">→</div><div class="af"><b>***001</b></div></div><p class="small" style="margin-top:6px">Masked values are from the real result. The clear values are not shown here on purpose.</p>`;
+  if (st.view === 'seen') return `<p class="runline">Current user: engineer=False · analyst=False · <b>Rows visible: 54 of 200</b></p>` + tbl(COLS, SEEN, (r, j) => j === 0 || j >= 5 ? 'chg' : (j === 3 ? 'new' : '')) + `<p class="small" style="margin-top:6px">First 10 of the 54 rows, exactly as returned on 26 Nov. Yellow: masked columns. Green: every row is North.</p>`;
+  if (st.view === 'who') return `<table><thead><tr><th>who</th><th>rows</th><th>customer_id, phone, email</th><th>evidence</th></tr></thead><tbody>${WHO.map((w) => `<tr class="${w.id === follow ? 'track' : ''}"><td style="white-space:normal"><b>${w.name}</b></td><td>${w.rows}</td><td>${w.ids}</td><td style="white-space:normal"><span class="tag ${w.status}">${w.status === 'tested' ? 'tested' : 'expected, not tested'}</span> <span class="small">${w.note}</span></td></tr>`).join('')}</tbody></table>`;
+  if (st.view === 'denied') return tbl(['as an analyst you try…', 'result'], [['SELECT * FROM reporting.customer_profile', 'allowed: 54 rows, masked'], ['SELECT * FROM reporting.bank_performance', 'allowed'], ['UPDATE reporting.customer_profile …', 'refused: no MODIFY (expected)'], ['SELECT * FROM dbw_payflow_lab.silver.customers_master', 'refused: no grant on silver (expected)'], ['DROP TABLE reporting.customer_profile', 'refused: not the owner (expected)']], (r, j) => j === 1 ? (/allowed/.test(r[1]) ? 'new' : 'chg') : '') +
+    `<p class="note" style="margin-top:8px">Honest gap: the "refused" rows follow from the grants but were not tested, because the second user (test-user-02) was never added to the workspace.</p>`;
+  if (st.view === 'lineage') return `<div class="lin2"><div class="ln2">dbw_payflow_lab<br><b>silver.customers_master</b></div><span class="la2">→</span><div class="ln2 hl">payflow_analytics<br><b>reporting.customer_profile</b></div></div><div class="lin2"><div class="ln2">dbw_payflow_lab<br><b>gold.gold_bank_performance</b></div><span class="la2">→</span><div class="ln2 hl">payflow_analytics<br><b>reporting.bank_performance</b></div></div><p class="small">Recorded by Unity Catalog without any code. In the Day 3 job, the run page also showed lineage: 25 upstream and 22 downstream tables.</p>`;
+  if (st.view === 'diagram') return diagram() + changes();
+  return '';
+}
+function diagram(){
+  const W = 980, H = 400;
+  const box = (x, y, w, h, title, sub, color, n) => { const subs = [].concat(sub);
+    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--surface)" stroke="${color}" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="6" rx="3" fill="${color}"/>
+    <text x="${x + w / 2}" y="${y + 28}" text-anchor="middle" class="dt">${title}</text>${n != null ? `<text x="${x + w / 2}" y="${y + 60}" text-anchor="middle" class="dn" style="font-size:24px" fill="${color}">${n}</text>` : ''}
+    ${subs.map((t, i) => `<text x="${x + w / 2}" y="${y + h - 12 - (subs.length - 1 - i) * 15}" text-anchor="middle" class="ds">${t}</text>`).join('')}</g>`; };
+  const arrow = (d, color, dash) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="3" ${dash ? 'stroke-dasharray="6 6"' : ''} marker-end="url(#ah)"/>`;
+  const mut = 'var(--muted)', bad = 'var(--bad)', ok = 'var(--ok)';
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="flowsvg" role="img" aria-label="Governance flow"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
+  s += box(10, 140, 150, 110, 'SELECT *', ['customer_profile', '200 rows stored'], 'var(--raw)', '?');
+  s += arrow('M160 195 L208 195', mut);
+  s += box(210, 140, 160, 110, '1 · Grant', ['may you read it?'], 'var(--accent)', '🔑');
+  s += arrow('M370 195 L418 195', mut);
+  s += box(420, 140, 160, 110, '2 · Row filter', ['which rows?'], 'var(--gold)', '⛁');
+  s += arrow('M580 195 L628 195', mut);
+  s += box(630, 140, 160, 110, '3 · Column masks', ['which values?'], 'var(--gold)', '***');
+  s += arrow('M790 170 L838 95', ok); s += box(840, 30, 130, 100, 'Engineer', ['200 rows · clear'], ok, 'all');
+  s += arrow('M790 220 L838 290', ok); s += box(840, 250, 130, 110, 'Lab user', ['North only · masked'], ok, 54);
+  s += arrow('M290 250 L290 303', bad, true); s += box(200, 305, 180, 85, 'No grant', ['query refused'], bad, '✗');
+  s += box(420, 10, 220, 95, 'Audit and lineage', ['every read is logged', 'built from silver.customers_master'], 'var(--accent)', null);
+  s += `<text x="420" y="300" class="dk" fill="${ok}" text-anchor="start">54 of 200 · ***001 ✓ tested</text><text x="420" y="322" class="ds" text-anchor="start">engineer and "no grant" paths: expected, not tested</text>`;
+  return s + '</svg>';
+}
+function changes(){
+  const C = [
+    ['Open table → governed', 'var(--gold)', 'Shared data moves to a named place.', [['silver.customers_master (raw)', '<b>payflow_analytics.reporting.customer_profile</b>']]],
+    ['People → groups', 'var(--accent)', 'Access is given to groups.', [['"give Asha read access"', 'GRANT SELECT … TO <b>`payflow_analysts`</b>']]],
+    ['Row filter', 'var(--gold)', 'Rows outside your scope disappear.', [['200 rows', '<b>54 rows</b> (North) for non-engineers']]],
+    ['Column mask', 'var(--gold)', 'Personal values are hidden.', [['customer_id C001', '<b>***001</b>'], ['email', '<b>***com</b>']]],
+    ['Same query, different answer', 'var(--ok)', 'Rules live on the table.', [['SELECT * as engineer', 'all 200, clear (expected)'], ['SELECT * as lab user', '<b>54, masked (tested)</b>']]],
+    ['Proof', 'var(--accent)', 'What was and was not tested.', [['second user never added', '"access denied" <b>not tested</b>']]],
+  ];
+  return `<h3 style="margin:18px 0 4px">What happens to the data, before → after</h3><p class="small" style="margin:0 0 10px">Real results from the Day 2 workspace run, 26 Nov 2026.</p>
+  <div class="chg-grid">${C.map(([t, c, d, ex], i) => `<div class="chgc" style="--c:${c}"><div class="chgh"><span class="num">${i + 1}</span><b>${t}</b></div><p class="small">${d}</p>
+    ${ex.map(([a, b]) => `<div class="ba"><div class="b4">${a}</div><div class="arr">→</div><div class="af">${b}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
+function journey(id){ const w = WHO.find((x) => x.id === id); return `${w.name}: ${w.rows} · ${w.ids} · ${w.status === 'tested' ? 'tested on 26 Nov' : 'expected from the rules, not tested'}`; }
+
+/* ---------- first tab (concepts) and last tab (run it yourself) ---------- */
+function conceptsHTML(c){
+  return `<div class="cpt"><div class="cpt-hero"><span class="label">The problem</span><p class="big">${c.problem}</p>
+    <span class="label">The flow in one line</span><p class="oneline">${c.oneLine}</p></div>
+    <h3>Words you will meet</h3><div class="terms">${c.terms.map(([t, m, a]) => `<div class="term"><b>${t}</b><p>${m}</p><p class="small">Think of it as: ${a}</p></div>`).join('')}</div>
+    <h3>What you will see on this page</h3><ol class="plan">${c.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <p class="why"><b>Before you start:</b> ${c.tip}</p></div>`;
+}
+function runHTML(r){
+  const block = (cmd) => `<div class="cmd"><pre>${cmd}</pre><button class="copy" data-copy="${cmd.replace(/"/g, '&quot;')}">Copy</button></div>`;
+  if (r.dbxOnly) return `<div class="cpt"><p class="dbxonly">This flow runs only on Databricks: Unity Catalog grants, row filters and masks are Databricks features. There is no laptop version.</p><h3>Run it in Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol><h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul><h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="cpt"><h3>Option A · On your laptop in VS Code (no Azure)</h3>
+    <ol class="runlist"><li><b>Open VS Code</b> → File → Open Folder → <code>WorldBank-DataAnalytics/VSCode-Spark-Basics</code> → Terminal → New Terminal.</li>
+    <li><b>Go to the Day 1 folder:</b>${block(r.cd)}</li>
+    ${r.vscode.map(([cmd, why, expect]) => `<li><b>${why}</b>${block(cmd)}${expect ? `<div class="expect"><span class="label">You should see</span><pre>${expect}</pre></div>` : ''}</li>`).join('')}</ol>
+    <h3>Option B · In Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul>
+    <h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.copy'); if (!b) return;
+  const t = b.dataset.copy; const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); };
+  try { navigator.clipboard.writeText(t).then(done, () => { b.previousElementSibling && window.getSelection().selectAllChildren(b.previousElementSibling); }); } catch (x) { window.getSelection().selectAllChildren(b.previousElementSibling); } });
+function render(){
+  const st = S[cur];
+  $('rail').innerHTML = S.map((s, i) => `<button class="st ${i === cur ? 'on' : i < cur ? 'done' : ''}" data-i="${i}" style="--c:${s.c}"><b>${i}. ${s.t}</b><span>${s.s}</span></button>`).join('');
+  $('rail').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { stop(); cur = +b.dataset.i; render(); });
+  $('counts').innerHTML = '<span class="cnt">Day 2 run, 26 Nov 2026 · 54 of 200 rows visible</span>';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === S.length - 1;
+  $('tablehead').innerHTML = `<span class="layer" style="--c:${st.c}">${st.layer}</span> <b>${st.t}</b>`;
+  $('table').innerHTML = view(st);
+  document.querySelector('.main').classList.toggle('wide', st.view === 'diagram' || !!st.concepts || !!st.runit);
+  $('what').style.display = st.concepts || st.runit ? 'none' : '';
+  $('what').innerHTML = `<h2>${cur}. ${st.t}</h2><p>${st.what}</p><p class="why"><b>Why:</b> ${st.why}</p>
+    <div><div class="tabs"><button class="${lang === 'py' ? 'on' : ''}" data-l="py">PySpark</button><button class="${lang === 'sql' ? 'on' : ''}" data-l="sql">SQL</button></div><pre class="code">${lang === 'py' ? st.py : st.sql}</pre></div>
+    <p class="small">Same step in the real lab: <code>Day2-Labs/notebooks/d2_04_unity_catalog</code> (Databricks only)</p>`;
+  $('what').querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
+  $('chips').innerHTML = ['tested', 'analyst', 'engineer', 'none'].map((id) => `<button class="chip ${id === follow ? 'on' : ''}" data-f="${id}">${({tested: 'lab user', analyst: 'analyst', engineer: 'engineer', none: 'no grant'})[id]}</button>`).join(' ');
+  $('chips').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { follow = b.dataset.f; render(); });
+  $('jtxt').textContent = ' ' + journey(follow);
+}
+function stop(){ clearInterval(timer); timer = null; $('play').textContent = '▶ Play all'; }
+$('prev').onclick = () => { stop(); if (cur > 0) { cur--; render(); } };
+$('next').onclick = () => { stop(); if (cur < S.length - 1) { cur++; render(); } };
+$('play').onclick = () => { if (timer) return stop(); cur = 0; render(); $('play').textContent = '■ Stop'; timer = setInterval(() => { if (cur >= S.length - 1) return stop(); cur++; render(); }, 4000); };
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+render();
+window.__check = {seen: SEEN.length, grants: GRANTS.length};
+</script>
+</body>
+</html>

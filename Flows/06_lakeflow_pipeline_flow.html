@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lakeflow Pipeline Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a step rail on top (raw → bronze → silver → gold), the live table in the middle,
+   and a "what just happened" panel with tiny code on the right. */
+:root{
+  --bg:#f1f3f6; --surface:#fff; --sunk:#f5f7fa; --ink:#162030; --muted:#5d6878; --line:#d8dee6;
+  --raw:#6b7280; --bronze:#b0672a; --silver:#6f7f95; --gold:#c39a12; --accent:#2f5fb8;
+  --ok:#1d7a4a; --ok-soft:#e1f3e8; --bad:#c03a2b; --bad-soft:#fbe6e2; --chg:#fff2c6;
+  --code-bg:#0f1726; --code-ink:#dce6f3;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c121c; --surface:#141d2b; --sunk:#101826; --ink:#e5ebf3; --muted:#9aa6b6; --line:#27344a;
+  --ok:#62d398; --ok-soft:#10301f; --bad:#ff8c7a; --bad-soft:#3a1712; --chg:#3a3010; --accent:#8fb0f2; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:1300px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left))}
+h1,h2,h3{font-family:var(--display);margin:0}
+h1{font-size:clamp(1.4rem,2.6vw,2rem)}
+.lede{color:var(--muted);max-width:75ch;margin:6px 0 14px}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.st{appearance:none;flex:1 0 118px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;border-top:4px solid var(--c,var(--line))}
+.st b{display:block;font:700 .8rem var(--display)}
+.st span{font-size:.74rem;color:var(--muted)}
+.st.on{outline:2px solid var(--accent);background:var(--sunk)}
+.st.done{opacity:.75}
+.layer{display:inline-block;font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:2px 8px;border-radius:999px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+.btn.q{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.counts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.cnt{font:600 .8rem var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+.cnt.bad{color:var(--bad)} .cnt.ok{color:var(--ok)}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:.8rem/1.4 var(--mono)}
+th{text-align:left;background:var(--sunk);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr.gone td{background:var(--bad-soft);text-decoration:line-through;color:var(--muted)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+tr.track td{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
+td.chg{background:var(--chg);font-weight:600}
+td.chg s{color:var(--muted);font-weight:400;margin-right:4px}
+td.new{background:var(--ok-soft)}
+.raw{font:.76rem/1.6 var(--mono);background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.raw .badline{color:#ff9d8a}
+.what{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.what>*{min-width:0}
+.what p{margin:0}
+.why{border-left:4px solid var(--accent);padding:6px 10px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.95rem}
+.tabs{display:flex;gap:4px}
+.tabs button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px 6px 0 0;padding:4px 10px;cursor:pointer;font-weight:600;font-size:.82rem}
+.tabs button.on{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:0 8px 8px 8px;padding:10px 12px;font:.78rem/1.55 var(--mono);overflow-x:auto;white-space:pre}
+.cm{color:#8fa3bb}
+.track-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.86rem}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;cursor:pointer;font:600 .78rem var(--mono)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.journey{font-size:.9rem;display:grid;gap:4px;margin:0;padding-left:18px}
+.recon{font:600 .95rem var(--mono)}
+.recon .eq{color:var(--ok)}
+.small{font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){tr{transition:background .4s}}
+
+.main.wide{grid-template-columns:minmax(0,1fr)}
+.flowsvg{width:100%;min-width:760px;height:auto;display:block}
+.flowsvg .dt{font:700 15px var(--display);fill:var(--ink)}
+.flowsvg .dn{font:800 30px var(--display)}
+.flowsvg .ds{font:500 12.5px var(--body);fill:var(--muted)}
+.flowsvg .dl{font:600 11px var(--body);fill:var(--muted)}
+.flowsvg .dk{font:700 16px var(--mono)}
+
+.chg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.chg-grid{grid-template-columns:minmax(0,1fr)}}
+.chgc{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px 12px;background:var(--surface);display:grid;gap:6px;align-content:start}
+.chgc p{margin:0}
+.chgh{display:flex;gap:8px;align-items:center}
+.chgh .num{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:700 .75rem var(--body)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;font:.78rem/1.4 var(--mono)}
+.ba .b4,.ba .af{overflow-wrap:anywhere}
+.ba .b4{background:var(--bad-soft);border-radius:6px;padding:5px 7px}
+.ba .af{background:var(--ok-soft);border-radius:6px;padding:5px 7px}
+.ba s{color:var(--bad)}
+.ba .arr{font-weight:800;color:var(--muted)}
+
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+@media (max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+.mini{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:.85rem;background:var(--sunk)}
+.mini.ck{border-color:var(--ok)}
+.file{font:.78rem var(--mono);padding:3px 6px;border-radius:6px;background:var(--surface)}
+.file.done{color:var(--ok)}
+.file.trk{outline:2px solid var(--accent)}
+tr.newr td{background:var(--ok-soft)}
+tr.dupr td{background:var(--bad-soft)}
+.runline{font:600 .9rem var(--mono);margin:0 0 8px}
+.runline.bad{color:var(--bad)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px;display:grid;gap:2px;background:var(--surface)}
+.mode.ok{--c:var(--ok)} .mode.warn{--c:#c08a12} .mode.bad{--c:var(--bad)}
+.mode .mn{font:800 1.8rem var(--display);color:var(--c)}
+.mode p{margin:0;font-size:.86rem}
+
+.split2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-bottom:10px;align-items:start}
+@media (max-width:600px){.split2{grid-template-columns:minmax(0,1fr)}}
+.file.cur{background:var(--accent);color:#fff;font-weight:700}
+.file.cur .small{color:#fff}
+.file.later{opacity:.35}
+.vnote{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1.05rem}
+td.tagnew{color:var(--ok);font-weight:700;font-family:var(--body)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+
+.cpt{display:grid;gap:12px}
+.cpt h3{margin:6px 0 0}
+.cpt-hero{background:var(--sunk);border-radius:12px;padding:14px;display:grid;gap:4px}
+.cpt .label{font:700 .7rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cpt .big{font-size:1.1rem;margin:0 0 6px}
+.cpt .oneline{font:600 1rem var(--mono);margin:0;color:var(--accent)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.term p{margin:4px 0 0}
+.plan{margin:0;padding-left:22px;display:grid;gap:4px}
+.runlist{margin:0;padding-left:22px;display:grid;gap:10px}
+.cmd{display:flex;gap:6px;align-items:stretch;margin-top:6px}
+.cmd pre{flex:1;margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 10px;font:.78rem/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.copy{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;cursor:pointer;font-weight:700}
+.expect{margin-top:6px;border:1px solid var(--ok);border-radius:8px;padding:6px 10px;background:var(--ok-soft)}
+.expect pre{margin:4px 0 0;font:.76rem/1.5 var(--mono);white-space:pre-wrap}
+ul.checks{margin:0;padding-left:4px;list-style:none;display:grid;gap:4px}
+
+.scdline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:12px;border-radius:10px;overflow:hidden;text-align:center;font-size:.9rem}
+.scdline .seg{padding:10px}
+.scdline .old{background:var(--chg)} .scdline .new{background:var(--ok-soft)}
+
+table.grid td.ok,table.grid td.no{text-align:center;font-weight:800}
+td.ok{color:var(--ok);background:var(--ok-soft)} td.no{color:var(--bad);background:var(--bad-soft)}
+span.no{color:var(--bad);font-weight:700}
+th.rot{height:120px;vertical-align:bottom;padding:4px 2px}
+th.rot span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.72rem;white-space:nowrap}
+.pbar{display:block;height:12px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.pbar i{display:block;height:100%}
+.gauge{display:grid;gap:10px;margin:10px 0}
+.gbar{position:relative;height:34px;background:var(--sunk);border-radius:8px;border:1px solid var(--line)}
+.gbar i{display:block;height:100%;background:var(--bad);border-radius:8px 0 0 8px}
+.gbar .thr{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink)}
+.gbar .thr em{position:absolute;top:-22px;left:-40px;font:600 .75rem var(--mono);font-style:normal;white-space:nowrap}
+.gnum{font-size:1.1rem} .gnum b{font:800 1.8rem var(--display);color:var(--bad)}
+.verdict{font:800 1.1rem var(--display);padding:10px 14px;border-radius:10px}
+.verdict.halt{background:var(--bad-soft);color:var(--bad);border:2px solid var(--bad)}
+.st-ACCEPTED{color:var(--accent)} .st-FIXED{color:var(--ok)} .st-NEW{color:var(--bad)}
+
+.srcs{display:grid;gap:10px;margin-top:10px;grid-template-columns:minmax(0,1fr)}
+.srcs>div{min-width:0}
+.what code{overflow-wrap:anywhere}
+.raw{max-width:100%}
+.srcs pre.code{border-radius:8px}
+.dbxonly{border:2px solid var(--accent);background:var(--blue-soft,var(--sunk));border-radius:10px;padding:10px 12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lakeflow pipeline flow: declare the tables, let Databricks run them</h1>
+  <p class="lede">Flows 1, 2 and 5 built Bronze, Silver and quality checks by hand. A Lakeflow declarative pipeline does it with three SQL statements. Press <b>Next</b> to watch the real Day 2 pipeline: four updates, quality metrics, a critical failure, automatic retries and the recovery.</p>
+  <div class="rail" id="rail"></div>
+  <div class="bar">
+    <button class="btn q" id="prev">← Back</button>
+    <button class="btn" id="next">Next step →</button>
+    <button class="btn q" id="play">▶ Play all</button>
+    <div class="counts" id="counts"></div>
+  </div>
+  <div class="track-row card" style="margin-bottom:12px"><b>Follow one file:</b><span id="chips"></span><span class="small" id="jtxt"></span></div>
+  <div class="main">
+    <div class="card"><div id="tablehead" style="margin-bottom:8px"></div><div class="tw" id="table"></div></div>
+    <div class="card what" id="what"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* Real results from the Day 2 workspace run on 26 Nov 2026 (Day2-Evidence screenshots 40-46, notebook d2_03b). */
+const RUNS = [
+ {n: 1, label: 'Run 1 · 2 files', type: 'full refresh', state: 'COMPLETED', bronze: 74, silver: 71, files: ['payments_2026_11_20.csv', 'payments_2026_11_21.csv'], newFiles: ['payments_2026_11_20.csv', 'payments_2026_11_21.csv']},
+ {n: 2, label: 'Run 2 · new file', type: 'incremental', state: 'COMPLETED', bronze: 77, silver: 74, files: ['payments_2026_11_20.csv', 'payments_2026_11_21.csv', 'payments_2026_11_22.csv'], newFiles: ['payments_2026_11_22.csv']},
+ {n: 3, label: 'Run 3 · bad file', type: 'incremental', state: 'FAILED', bronze: null, silver: 74, files: ['payments_2026_11_20.csv', 'payments_2026_11_21.csv', 'payments_2026_11_22.csv', 'payments_2026_11_23_bad.csv'], newFiles: ['payments_2026_11_23_bad.csv']},
+ {n: 4, label: 'Run 4 · recovery', type: 'full refresh', state: 'COMPLETED', bronze: 77, silver: 74, files: ['payments_2026_11_20.csv', 'payments_2026_11_21.csv', 'payments_2026_11_22.csv'], newFiles: []},
+];
+const METRICS = [['bank_code_present', 'warn (keep the row)', 72, 2], ['currency_present', 'FAIL UPDATE (stop everything)', 74, 0], ['positive_amount', 'DROP ROW', 72, 2], ['valid_txn_id', 'DROP ROW', 73, 1]];
+const HISTORY = [['05:47:56', 'COMPLETED', 'Run 1'], ['05:49:17', 'COMPLETED', 'Run 2'], ['05:50:23', 'FAILED', 'Run 3'], ['05:50:55', 'FAILED', 'automatic retry'], ['05:51:47', 'FAILED', 'automatic retry'], ['05:53:23', 'FAILED', 'automatic retry'], ['05:56:16', 'FAILED', 'automatic retry'], ['06:01:52', 'FAILED', 'automatic retry'], ['09:45:07', 'COMPLETED', 'Run 4 (after the fix)']];
+const SRC = {
+ bronze: "CREATE OR REFRESH STREAMING TABLE bronze_payments\nAS SELECT *, _metadata.file_path AS source_file\nFROM STREAM read_files('/Volumes/dbw_payflow_lab/landing/raw/pipeline_payments/',\n     format => 'csv', header => true, schema => 'txn_id STRING, ..., event_ts STRING');",
+ silver: "CREATE OR REFRESH STREAMING TABLE silver_payments (\n  CONSTRAINT bank_code_present EXPECT (bank_code IS NOT NULL AND bank_code <> ''),                 -- warn\n  CONSTRAINT valid_txn_id      EXPECT (txn_id IS NOT NULL AND txn_id <> '') ON VIOLATION DROP ROW,\n  CONSTRAINT positive_amount   EXPECT (amount_value > 0)                    ON VIOLATION DROP ROW,\n  CONSTRAINT currency_present  EXPECT (currency IS NOT NULL AND currency <> '') ON VIOLATION FAIL UPDATE\n)\nAS SELECT txn_id, customer_id, merchant_id, try_cast(amount AS DOUBLE) AS amount_value,\n          upper(trim(currency)) AS currency, upper(trim(status)) AS status, ...\nFROM STREAM bronze_payments;",
+ gold: "CREATE OR REFRESH MATERIALIZED VIEW gold_daily_status\nAS SELECT CAST(txn_start_ts AS DATE) AS txn_date, status,\n          COUNT(*) AS txns, ROUND(SUM(amount_value), 2) AS value\nFROM silver_payments\nGROUP BY CAST(txn_start_ts AS DATE), status;"};
+
+const CONCEPT = {
+ problem: 'In flows 1, 2 and 5 we wrote the ingestion, cleaning and quality checks by hand: checkpoints, loops, error handling, ordering. Lakeflow (declarative) pipelines let you write only WHAT each table should contain. Databricks works out the order, runs only new data, records quality metrics, and retries.',
+ oneLine: 'three SQL statements (Bronze, Silver with expectations, Gold) → Databricks builds the graph → runs incrementally → measures quality → stops on critical errors',
+ terms: [
+  ['Declarative', 'You describe the result ("this table = this query"). The engine decides how and in what order to build it.', 'ordering a dish by name instead of giving the chef every step'],
+  ['Streaming table', 'A table that only processes rows it has not seen before. Used for Bronze and Silver.', 'a conveyor belt: each box passes once'],
+  ['Materialized view', 'A stored query result the pipeline keeps up to date. Used for Gold.', 'a scoreboard updated after every game'],
+  ['Expectation', 'A quality rule inside the table definition, with an action: warn (keep), DROP ROW, or FAIL UPDATE.', 'an airport scanner: beep, confiscate, or close the gate'],
+  ['Update', 'One run of the pipeline. Each update is COMPLETED or FAILED.', 'one shift on the factory floor'],
+  ['Event log', 'Everything the pipeline did: timings, row counts, expectation passes and failures.', 'the aircraft\'s black box'],
+  ['Full refresh', 'Rebuild every table from all source files, ignoring what was processed before.', 'repainting the wall instead of touching up one spot'],
+ ],
+ steps: ['Compare the hand-written way with the declarative way', 'Read the three statements that define the whole pipeline', 'Meet the three expectation actions: warn, drop, fail', 'Run 1: full load and quality metrics', 'Run 2: a new file, processed incrementally', 'Run 3: a critical error stops the update, then automatic retries', 'Recover, read the event log, see the whole picture', 'Run it yourself (on Databricks)'],
+ tip: 'These numbers come from the real Day 2 workspace run on 26 Nov 2026. The pipeline runs only on Databricks, not on a laptop.'};
+const RUN = {cd: 'cd /Users/venkatesh/WorldBank-DataAnalytics/VSCode-Spark-Basics/day1', dbxOnly: true,
+ vscode: [],
+ dbx: ['Import <code>Day2-Labs/notebooks/03a_lakeflow_pipeline_source.ipynb</code> into your home folder. Do not run it: it is the pipeline\'s source code.',
+  'Run <code>Day2-Labs/notebooks/d2_03b_lakeflow_pipeline.ipynb</code> cell by cell. It copies the files, creates <code>payflow_day2_pipeline</code> with the SDK, and runs updates 1 to 4.',
+  'Or by hand: <b>Jobs &amp; Pipelines → Create → ETL pipeline → Add existing assets → notebook 03a</b>, catalog <code>dbw_payflow_lab</code>, schema <code>lakeflow</code>, serverless.',
+  'Open the pipeline page while it runs: the graph turns green box by box, and each table shows its row counts and expectation results.',
+  'Closest practice on a laptop (no Databricks): <code>day1/02_bronze_ingestion.py</code> (incremental files) and <code>day1/05_data_quality.py</code> (rules). They do by hand what the pipeline does for you.'],
+ check: ['Run 1: bronze 74 rows, silver 71 rows, gold 5 rows.', 'Expectations: valid_txn_id 1 failed, positive_amount 2 failed, bank_code_present 2 failed (kept).', 'Run 2 adds only the 22 Nov file; Run 3 fails with "failed an expectation check" and Silver stays at 74; Run 4 completes.'],
+ fail: [['Run 3 keeps failing again and again', 'That is the automatic retry. Remove the bad file, then stop the pipeline (w.pipelines.stop) before Run 4.'], ['Run 4 still fails', 'Bronze already loaded the bad row. Run 4 must be a FULL refresh.'], ['"Another update is still active"', 'Wait for the current update to finish; the notebook\'s run_pipeline() already waits and retries.']]};
+
+const S = [
+ {t: 'Concepts first', s: 'what and why', c: 'var(--accent)', layer: 'start', concepts: true},
+ {t: 'Two ways to build it', s: 'by hand vs declared', c: 'var(--accent)', layer: 'idea', view: 'compare',
+  what: 'Flows 1, 2 and 5 built Bronze, Silver and quality checks with Python: reading files, checkpoints, loops over rules, error handling. A Lakeflow pipeline does the same with three SQL statements.', why: 'Less code to write, test and fix at 2 AM. The platform handles order, incremental loads, retries and metrics.',
+  py: '<span class="cm"># by hand (flows 2, 1 and 5): about 60 lines</span>\nreadStream ... checkpointLocation ... trigger(availableNow=True)\nfor name, dim, cond in RULES: ...\nif pass_pct < 80: raise Exception("HALT")', sql: '<span class="cm">-- declared: 3 statements</span>\nCREATE OR REFRESH STREAMING TABLE bronze_payments ...\nCREATE OR REFRESH STREAMING TABLE silver_payments (CONSTRAINT ...) ...\nCREATE OR REFRESH MATERIALIZED VIEW gold_daily_status ...'},
+ {t: 'The pipeline source', s: '3 statements', c: 'var(--bronze)', layer: 'source', view: 'source',
+  what: 'Notebook 03a holds the whole pipeline. Bronze reads new files from the landing folder. Silver reads Bronze and declares four quality rules. Gold summarises Silver per day and status. Databricks reads the FROM clauses and draws the graph by itself.', why: 'Each table says where its data comes from, so the order (Bronze → Silver → Gold) is never written by hand.',
+  py: '<span class="cm"># Python version of the same pipeline</span>\nimport dlt\n@dlt.table\ndef silver_payments(): return spark.readStream.table("bronze_payments")...', sql: SRC.bronze},
+ {t: 'Expectations', s: 'warn · drop · fail', c: 'var(--bad)', layer: 'quality', view: 'expect',
+  what: 'Quality rules live inside the Silver definition. Each has an action: no action means warn (the row is kept and counted), DROP ROW removes it, FAIL UPDATE stops the whole run.', why: 'You decide per rule how serious a problem is. A missing bank code is annoying; a missing currency makes every amount meaningless.',
+  py: '@dlt.expect("bank_code_present", "bank_code IS NOT NULL")\n@dlt.expect_or_drop("positive_amount", "amount_value > 0")\n@dlt.expect_or_fail("currency_present", "currency IS NOT NULL")', sql: SRC.silver},
+ {t: 'Run 1', s: 'full load', c: 'var(--ok)', layer: 'run 1', view: 'run', run: 0,
+  what: 'The first update reads both files. 74 rows land in Bronze. Silver keeps 71: 3 rows are dropped by expectations, and 2 rows with a missing bank code are kept with a warning. Gold has 5 rows (day × status).', why: 'Every number on this page comes from the pipeline itself: no counting code was written.',
+  py: 'w.pipelines.start_update(pipeline_id=PIPELINE_ID, full_refresh=True)', sql: '<span class="cm">-- in the UI: Start → Full refresh all</span>'},
+ {t: 'Quality metrics', s: 'from the event log', c: 'var(--accent)', layer: 'metrics', view: 'metrics',
+  what: 'For every expectation, the event log records how many rows passed and failed. Warned rows (bank_code_present) stay in Silver; dropped rows (valid_txn_id, positive_amount) do not. 74 − 1 − 2 = 71.', why: 'This is the quality report from flow 5, produced for free on every run.',
+  py: 'display(expectation_metrics(upd1))', sql: "SELECT e.name, SUM(e.passed_records) AS passed, SUM(e.failed_records) AS failed\nFROM (SELECT explode(from_json(details:flow_progress:data_quality:expectations,\n        'array<struct<name:string,dataset:string,passed_records:int,failed_records:int>>')) e\n      FROM event_log('PIPELINE_ID') WHERE event_type = 'flow_progress')\nGROUP BY e.name;"},
+ {t: 'Run 2', s: 'only the new file', c: 'var(--ok)', layer: 'run 2', view: 'run', run: 1,
+  what: 'A file for 22 Nov lands with 3 payments. The next update reads only that file: Bronze 74 → 77, Silver 71 → 74. The two old files are not read again.', why: 'Streaming tables remember what they processed, like the checkpoint in flow 2, without you writing it.',
+  py: 'w.pipelines.start_update(pipeline_id=PIPELINE_ID)   <span class="cm"># no full_refresh</span>', sql: '<span class="cm">-- in the UI: Start</span>'},
+ {t: 'Run 3', s: 'FAIL UPDATE', c: 'var(--bad)', layer: 'run 3', view: 'run', run: 2,
+  what: 'A file arrives with an empty currency. currency_present is a FAIL UPDATE rule, so the whole update fails. Silver stays at 74 rows: nothing from the bad run is published. The error: "flow silver_payments failed an expectation check".', why: 'For critical rules, publishing nothing is safer than publishing wrong amounts.',
+  py: 'run_pipeline("Run 3 (file with an empty currency)")   <span class="cm"># -> FAILED</span>', sql: "SELECT message FROM event_log('PIPELINE_ID')\nWHERE level = 'ERROR';"},
+ {t: 'Automatic retries', s: 'a real surprise', c: 'var(--bad)', layer: 'history', view: 'history',
+  what: 'Databricks retried the failed update by itself, five more times, over about 11 minutes. Each retry failed for the same reason, because the bad file was still there.', why: 'Retries help with temporary problems (a busy cluster). They cannot fix bad data. Remove the cause first, then stop the retries.',
+  py: 'w.pipelines.stop(pipeline_id=PIPELINE_ID)   <span class="cm"># stop the retry loop</span>', sql: "SELECT timestamp, details:update_progress:state\nFROM event_log('PIPELINE_ID')\nWHERE event_type = 'update_progress' ORDER BY timestamp;"},
+ {t: 'Recover', s: 'Run 4', c: 'var(--ok)', layer: 'run 4', view: 'run', run: 3,
+  what: 'Fix in three moves: delete the bad file, stop the retries, then run a FULL refresh. The full refresh is needed because Bronze had already loaded the bad row before Silver failed. Run 4 completes from the three clean files.', why: 'Know which layer holds the bad data. Bronze kept it, so Bronze must be rebuilt.',
+  py: 'dbutils.fs.rm(BAD)\nw.pipelines.stop(pipeline_id=PIPELINE_ID)\nrun_pipeline("Run 4", full_refresh=True)', sql: '<span class="cm">-- in the UI: Start → Full refresh all</span>'},
+ {t: 'The whole picture', s: 'one diagram', c: 'var(--accent)', layer: 'flow', view: 'diagram',
+  what: 'Three declared tables. Files flow in incrementally, expectations keep, drop or stop, the event log records everything, and a full refresh rebuilds after a bad file.', why: 'Three things to remember: declare tables, not steps; choose an action per rule; read the event log.',
+  py: '<span class="cm"># the pipeline is the three statements in notebook 03a</span>', sql: SRC.gold},
+ {t: 'Run it yourself', s: 'on Databricks', c: 'var(--ok)', layer: 'practice', runit: true},
+];
+
+let cur = 0, lang = 'sql', follow = 'payments_2026_11_23_bad.csv', timer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '—' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function graph(run){
+  const R = RUNS[run], failed = R.state === 'FAILED';
+  const node = (x, title, kind, n, sub, st) => `<g><rect x="${x}" y="30" width="200" height="120" rx="12" fill="var(--surface)" stroke="${st === 'bad' ? 'var(--bad)' : st === 'ok' ? 'var(--ok)' : 'var(--line)'}" stroke-width="3"/>
+    <text x="${x + 100}" y="58" text-anchor="middle" class="dt">${title}</text><text x="${x + 100}" y="78" text-anchor="middle" class="ds">${kind}</text>
+    <text x="${x + 100}" y="115" text-anchor="middle" class="dn" style="${String(n).length > 6 ? 'font-size:19px' : ''}" fill="${st === 'bad' ? 'var(--bad)' : 'var(--ok)'}">${n}</text><text x="${x + 100}" y="140" text-anchor="middle" class="ds">${sub}</text></g>`;
+  const ar = (x1, x2, c) => `<path d="M${x1} 90 L${x2} 90" stroke="${c || 'var(--muted)'}" stroke-width="3" marker-end="url(#ah)"/>`;
+  let s = `<svg viewBox="0 0 980 175" class="flowsvg" role="img" aria-label="Pipeline graph"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
+  s += `<g><rect x="10" y="30" width="170" height="120" rx="12" fill="var(--sunk)" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 5"/><text x="95" y="58" text-anchor="middle" class="dt">landing files</text>${R.files.map((f, i) => `<text x="22" y="${82 + i * 16}" class="ds" text-anchor="start" fill="${f.includes('bad') ? 'var(--bad)' : R.newFiles.includes(f) ? 'var(--ok)' : 'var(--muted)'}">${R.newFiles.includes(f) ? '● ' : '○ '}${f.replace('payments_', '').replace('.csv', '')}</text>`).join('')}</g>`;
+  s += ar(180, 228) + node(230, 'bronze_payments', 'streaming table', R.bronze == null ? 'loaded' : R.bronze, failed ? 'took in the bad row' : R.n === 2 ? '+3 new rows' : 'rows', failed ? 'bad' : 'ok');
+  s += ar(430, 478, failed ? 'var(--bad)' : null) + node(480, 'silver_payments', '4 expectations', R.silver, failed ? 'unchanged: update failed' : R.n === 2 ? '+3 new rows' : (R.n === 1 ? '3 dropped · 2 warned' : 'rows'), failed ? 'bad' : 'ok');
+  s += ar(680, 728) + node(730, 'gold_daily_status', 'materialized view', R.n === 1 ? 5 : failed ? 'not refreshed' : 'refreshed', R.n === 1 ? 'day × status' : failed ? '' : 'adds 22 Nov', failed ? 'bad' : 'ok');
+  return s + '</svg>';
+}
+function view(st){
+  if (st.concepts) return conceptsHTML(CONCEPT);
+  if (st.runit) return runHTML(RUN);
+  if (st.view === 'compare') return `<div class="pair"><div class="mini"><b>By hand (flows 2, 1, 5)</b><div class="file">read files with a checkpoint</div><div class="file">clean, dedupe, keep latest</div><div class="file">loop over rules, count failures</div><div class="file">write report, quarantine, halt</div><div class="file">order the steps yourself</div><div class="file">retry and alert yourself</div><span class="small">about 60 lines of Python, plus tests</span></div>
+    <div class="mini ck"><b>Declared (Lakeflow pipeline)</b><div class="file done">CREATE … STREAMING TABLE bronze_payments</div><div class="file done">CREATE … STREAMING TABLE silver_payments (CONSTRAINT …)</div><div class="file done">CREATE … MATERIALIZED VIEW gold_daily_status</div><div class="file done">order, incremental reads, metrics, retries: automatic</div><span class="small">3 statements</span></div></div>
+    <p class="small">Same result. The hand-written flows are still worth learning: they show what the pipeline does for you, and you need them when a pipeline is not available.</p>`;
+  if (st.view === 'source') return graph(0).replace(/<text x="\d+" y="1(15|40)"[^>]*>[^<]*<\/text>/g, '') + `<div class="srcs">${['bronze', 'silver', 'gold'].map((k) => `<div><span class="label">${k}</span><pre class="code">${esc(SRC[k])}</pre></div>`).join('')}</div>`;
+  if (st.view === 'expect') return `<table><thead><tr><th>expectation</th><th>rule (a good row…)</th><th>if it fails</th><th>meaning</th></tr></thead><tbody>
+    <tr><td>bank_code_present</td><td><code>bank_code IS NOT NULL</code></td><td class="chg">warn</td><td style="white-space:normal">keep the row, count it</td></tr>
+    <tr><td>valid_txn_id</td><td><code>txn_id IS NOT NULL</code></td><td class="no">DROP ROW</td><td style="white-space:normal">remove the row, count it</td></tr>
+    <tr><td>positive_amount</td><td><code>amount_value &gt; 0</code></td><td class="no">DROP ROW</td><td style="white-space:normal">remove the row, count it</td></tr>
+    <tr><td>currency_present</td><td><code>currency IS NOT NULL</code></td><td class="no"><b>FAIL UPDATE</b></td><td style="white-space:normal">stop the whole update; publish nothing</td></tr></tbody></table>`;
+  if (st.view === 'run') { const R = RUNS[st.run]; return graph(st.run) + `<p class="runline ${R.state === 'FAILED' ? 'bad' : ''}">update ${R.n}: <b>${R.state}</b> · ${R.type} · Bronze ${R.bronze ?? 'took in the bad row'} · Silver ${R.silver}</p>` +
+    (R.n === 3 ? '<div class="raw"><span class="badline">T1075,C02,M03,999.00,,SUCCESS,00,UPI,2026-11-23 09:00:00,...   ← currency is empty</span>\n\nERROR: Update 5efc6a is FAILED since flow dbw_payflow_lab.lakeflow.silver_payments failed an expectation check.\nsilver rows unchanged: 74 -> 74</div>' : '') +
+    (R.n === 4 ? '<p class="small">Bronze and Silver end where Run 2 ended, because a full refresh rebuilds them from the same three clean files.</p>' : ''); }
+  if (st.view === 'metrics') return `<table><thead><tr><th>expectation</th><th>action</th><th>passed</th><th>failed</th></tr></thead><tbody>${METRICS.map((m) => `<tr><td>${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td class="${m[3] ? 'no' : 'ok'}">${m[3]}</td></tr>`).join('')}</tbody></table>
+    <p class="recon" style="margin-top:10px">Bronze 74 − dropped (1 + 2) = Silver 71 <span class="eq">✓</span> · the 2 warned rows stay in Silver</p>`;
+  if (st.view === 'history') return `<table><thead><tr><th>time (UTC, 26 Nov)</th><th>state</th><th>what it was</th></tr></thead><tbody>${HISTORY.map((h) => `<tr class="${h[1] === 'FAILED' ? 'gone' : 'newr'}"><td>${h[0]}</td><td>${h[1]}</td><td class="rsn" style="text-decoration:none">${h[2]}</td></tr>`).join('')}</tbody></table>
+    <p class="small" style="margin-top:6px">Real update history from the event log (screenshot 46). Each retry failed for the same reason until the bad file was removed and the pipeline was stopped.</p>`;
+  if (st.view === 'diagram') return diagram() + changes();
+  return '';
+}
+function diagram(){
+  const W = 980, H = 400;
+  const box = (x, y, w, h, title, sub, color, n) => { const subs = [].concat(sub);
+    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--surface)" stroke="${color}" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="6" rx="3" fill="${color}"/>
+    <text x="${x + w / 2}" y="${y + 28}" text-anchor="middle" class="dt">${title}</text>${n != null ? `<text x="${x + w / 2}" y="${y + 62}" text-anchor="middle" class="dn" fill="${color}">${n}</text>` : ''}
+    ${subs.map((t, i) => `<text x="${x + w / 2}" y="${y + h - 14 - (subs.length - 1 - i) * 15}" text-anchor="middle" class="ds">${t}</text>`).join('')}</g>`; };
+  const arrow = (d, color, dash) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="3" ${dash ? 'stroke-dasharray="6 6"' : ''} marker-end="url(#ah)"/>`;
+  const mut = 'var(--muted)', bad = 'var(--bad)', ok = 'var(--ok)';
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="flowsvg" role="img" aria-label="Lakeflow pipeline flow"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
+  s += box(10, 140, 150, 115, 'Landing files', ['new files only'], 'var(--raw)', '3 + 1 bad');
+  s += arrow('M160 197 L208 197', mut);
+  s += box(210, 140, 170, 115, 'bronze_payments', ['streaming table'], 'var(--bronze)', 77);
+  s += arrow('M380 197 L428 197', mut);
+  s += box(430, 140, 190, 115, 'silver_payments', ['4 expectations'], 'var(--silver)', 74);
+  s += arrow('M620 197 L668 197', mut);
+  s += box(670, 140, 190, 115, 'gold_daily_status', ['materialized view', 'one row per day × status'], 'var(--gold)', 'Gold');
+  s += arrow('M480 255 L480 303', bad, true); s += box(380, 305, 200, 85, 'Dropped rows', ['bad id · amount ≤ 0'], bad, 3);
+  s += arrow('M580 255 L680 303', bad, true); s += box(600, 305, 210, 85, 'FAIL UPDATE', ['empty currency: publish nothing'], bad, 'Run 3');
+  s += box(430, 10, 190, 90, 'Event log', ['passed / failed per rule', 'every update and error'], 'var(--accent)', null);
+  s += `<path d="M525 140 L525 102" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="4 4" marker-end="url(#ah)"/>`;
+  s += `<text x="10" y="300" class="dk" fill="${ok}" text-anchor="start">Run 1: 74 → 71 ✓</text><text x="10" y="322" class="ds" text-anchor="start">Run 2: +3 only the new file</text><text x="10" y="342" class="ds" text-anchor="start">Run 3: FAILED, retried 5×</text><text x="10" y="362" class="ds" text-anchor="start">Run 4: full refresh, COMPLETED</text>`;
+  return s + '</svg>';
+}
+function changes(){
+  const C = [
+    ['Code → declaration', 'var(--accent)', 'Steps become table definitions.', [['~60 lines: checkpoint, loops, retries', '<b>3 statements</b>']]],
+    ['Warn', 'var(--bronze)', 'Kept, but counted.', [['2 rows without bank code', 'in Silver · bank_code_present <b>failed 2</b>']]],
+    ['Drop row', 'var(--bad)', 'Removed, and counted.', [['1 missing id + 2 bad amounts', 'not in Silver · <b>74 → 71</b>']]],
+    ['Incremental', 'var(--ok)', 'Only new files are read.', [['Bronze 74 · new 22 Nov file', 'Bronze <b>77</b> (+3)']]],
+    ['Fail update', 'var(--bad)', 'Nothing is published.', [['file with an empty currency', 'update <b>FAILED</b> · Silver stays <b>74</b>']]],
+    ['Recover', 'var(--ok)', 'Remove the cause, stop retries, rebuild.', [['5 failed retries', 'bad file deleted · full refresh · <b>COMPLETED</b>']]],
+  ];
+  return `<h3 style="margin:18px 0 4px">What happens to the data, before → after</h3><p class="small" style="margin:0 0 10px">Real numbers from the Day 2 workspace run, 26 Nov 2026.</p>
+  <div class="chg-grid">${C.map(([t, c, d, ex], i) => `<div class="chgc" style="--c:${c}"><div class="chgh"><span class="num">${i + 1}</span><b>${t}</b></div><p class="small">${d}</p>
+    ${ex.map(([a, b]) => `<div class="ba"><div class="b4">${a}</div><div class="arr">→</div><div class="af">${b}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
+function journey(f){
+  const J = {'payments_2026_11_20.csv': 'Read in Run 1 · skipped in Runs 2 and 3 · re-read in Run 4 (full refresh)', 'payments_2026_11_21.csv': 'Read in Run 1 · skipped in Runs 2 and 3 · re-read in Run 4 (full refresh)', 'payments_2026_11_22.csv': 'Lands before Run 2 · Run 2 reads only this file (+3 rows) · re-read in Run 4', 'payments_2026_11_23_bad.csv': 'Lands before Run 3 · empty currency → FAIL UPDATE · retried 5× · deleted · not in Run 4'};
+  return J[f];
+}
+
+/* ---------- first tab (concepts) and last tab (run it yourself) ---------- */
+function conceptsHTML(c){
+  return `<div class="cpt"><div class="cpt-hero"><span class="label">The problem</span><p class="big">${c.problem}</p>
+    <span class="label">The flow in one line</span><p class="oneline">${c.oneLine}</p></div>
+    <h3>Words you will meet</h3><div class="terms">${c.terms.map(([t, m, a]) => `<div class="term"><b>${t}</b><p>${m}</p><p class="small">Think of it as: ${a}</p></div>`).join('')}</div>
+    <h3>What you will see on this page</h3><ol class="plan">${c.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <p class="why"><b>Before you start:</b> ${c.tip}</p></div>`;
+}
+function runHTML(r){
+  const block = (cmd) => `<div class="cmd"><pre>${cmd}</pre><button class="copy" data-copy="${cmd.replace(/"/g, '&quot;')}">Copy</button></div>`;
+  if (r.dbxOnly) return `<div class="cpt"><p class="dbxonly">This flow runs only on Databricks: Lakeflow pipelines are a Databricks service. There is no laptop version.</p><h3>Run it in Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol><h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul><h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="cpt"><h3>Option A · On your laptop in VS Code (no Azure)</h3>
+    <ol class="runlist"><li><b>Open VS Code</b> → File → Open Folder → <code>WorldBank-DataAnalytics/VSCode-Spark-Basics</code> → Terminal → New Terminal.</li>
+    <li><b>Go to the Day 1 folder:</b>${block(r.cd)}</li>
+    ${r.vscode.map(([cmd, why, expect]) => `<li><b>${why}</b>${block(cmd)}${expect ? `<div class="expect"><span class="label">You should see</span><pre>${expect}</pre></div>` : ''}</li>`).join('')}</ol>
+    <h3>Option B · In Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul>
+    <h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.copy'); if (!b) return;
+  const t = b.dataset.copy; const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); };
+  try { navigator.clipboard.writeText(t).then(done, () => { b.previousElementSibling && window.getSelection().selectAllChildren(b.previousElementSibling); }); } catch (x) { window.getSelection().selectAllChildren(b.previousElementSibling); } });
+function render(){
+  const st = S[cur];
+  $('rail').innerHTML = S.map((s, i) => `<button class="st ${i === cur ? 'on' : i < cur ? 'done' : ''}" data-i="${i}" style="--c:${s.c}"><b>${i}. ${s.t}</b><span>${s.s}</span></button>`).join('');
+  $('rail').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { stop(); cur = +b.dataset.i; render(); });
+  $('counts').innerHTML = st.run != null ? `<span class="cnt ${RUNS[st.run].state === 'FAILED' ? 'bad' : 'ok'}">update ${RUNS[st.run].n}: ${RUNS[st.run].state}</span>` : '<span class="cnt">evidence: Day 2 run, 26 Nov 2026</span>';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === S.length - 1;
+  $('tablehead').innerHTML = `<span class="layer" style="--c:${st.c}">${st.layer}</span> <b>${st.t}</b>`;
+  $('table').innerHTML = view(st);
+  document.querySelector('.main').classList.toggle('wide', st.view === 'diagram' || !!st.concepts || !!st.runit);
+  $('what').style.display = st.concepts || st.runit ? 'none' : '';
+  $('what').innerHTML = `<h2>${cur}. ${st.t}</h2><p>${st.what}</p><p class="why"><b>Why:</b> ${st.why}</p>
+    <div><div class="tabs"><button class="${lang === 'py' ? 'on' : ''}" data-l="py">PySpark</button><button class="${lang === 'sql' ? 'on' : ''}" data-l="sql">SQL</button></div><pre class="code">${lang === 'py' ? st.py : st.sql}</pre></div>
+    <p class="small">Same step in the real lab: <code>Day2-Labs/notebooks/03a_lakeflow_pipeline_source</code> + <code>d2_03b_lakeflow_pipeline</code> (Databricks only)</p>`;
+  $('what').querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
+  $('chips').innerHTML = ['payments_2026_11_20.csv', 'payments_2026_11_22.csv', 'payments_2026_11_23_bad.csv'].map((id) => `<button class="chip ${id === follow ? 'on' : ''}" data-f="${id}">${id.replace('payments_', '').replace('.csv', '')}</button>`).join(' ');
+  $('chips').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { follow = b.dataset.f; render(); });
+  $('jtxt').textContent = ' ' + journey(follow);
+}
+function stop(){ clearInterval(timer); timer = null; $('play').textContent = '▶ Play all'; }
+$('prev').onclick = () => { stop(); if (cur > 0) { cur--; render(); } };
+$('next').onclick = () => { stop(); if (cur < S.length - 1) { cur++; render(); } };
+$('play').onclick = () => { if (timer) return stop(); cur = 0; render(); $('play').textContent = '■ Stop'; timer = setInterval(() => { if (cur >= S.length - 1) return stop(); cur++; render(); }, 4000); };
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+render();
+window.__check = RUNS.map((r) => r.state + " " + r.bronze + "/" + r.silver);
+</script>
+</body>
+</html>
