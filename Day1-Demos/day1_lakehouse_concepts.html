@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 1 Lakehouse Lab</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1b2333;--mut:#5d6778;--line:#dde2ea;--navy:#0b2545;--blue:#1f5fbf;--teal:#0f8a7a;--pur:#7a3fc4;--or:#d9480f;--ok:#1a8a4a;--bad:#c2410c;--gold:#b7791f;--brz:#a0522d;--slv:#6b7a8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{color:#fff;padding:16px 26px;background:linear-gradient(90deg,#0b2545,#b3261e 140%)}
+header h1{margin:0;font-size:31px}header p{margin:2px 0 0;opacity:.85}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:2px solid var(--line);background:#fff;border-radius:30px;padding:8px 13px;font-size:15px;cursor:pointer}
+nav button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+main{max-width:1600px;margin:0 auto;padding:18px}
+.tab{display:none}.tab.on{display:block}
+h2{font-size:28px;margin:0 0 4px}h3{margin:4px 0 6px;font-size:20px}
+.mod{display:inline-block;background:#fde8e6;color:#b3261e;font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.def{background:#eef4ff;border-left:6px solid var(--blue);border-radius:10px;padding:10px 14px;font-size:17px;margin-bottom:12px}
+.ana{background:#fff7e6;border-left:6px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:16px;margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wide{display:grid;grid-template-columns:430px 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:1100px){.two,.wide,.three{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{background:var(--navy);color:#fff;border:0;padding:9px 14px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:700;margin:5px 5px 0 0}
+.btn.go{background:var(--ok)}.btn.ghost{background:#e3e9f3;color:var(--navy)}.btn.red{background:var(--bad)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{background:#e8eef9;color:var(--navy);border:2px solid transparent;border-radius:20px;padding:6px 12px;font-size:15px;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff}
+label.s{display:block;font-weight:700;margin:10px 0 2px}label.s span{float:right;color:var(--or)}
+input[type=range]{width:100%}
+svg{width:100%;height:auto;display:block}
+.mono{font:14px/1.5 ui-monospace,Menlo,monospace;background:#0f1729;color:#e5ecff;border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow:auto}
+.out{border-radius:10px;padding:9px 12px;margin-top:8px;font-size:16px;white-space:pre-line}
+.out.ok{background:#e7f6ec;border:1px solid var(--ok)}.out.bad{background:#fdecea;border:1px solid var(--bad)}.out.warn{background:#fff4dc;border:1px solid var(--gold)}.out.info{background:#eef4ff;border:1px solid var(--blue)}
+table.t{border-collapse:collapse;width:100%;font:13.5px ui-monospace,Menlo,monospace;background:#fff}
+table.t th{background:#0b2545;color:#fff;padding:5px 7px;text-align:left;font-weight:600;position:sticky;top:0}
+table.t td{border-bottom:1px solid var(--line);padding:4px 7px;transition:background .4s}
+table.t tr.chg td{background:#fff4c2}table.t tr.rej td{background:#fdecea;text-decoration:line-through;color:#a33}
+table.t tr.new td{background:#e7f6ec}table.t td.nul{color:#c2410c;font-style:italic}
+.tw{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pipe{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.st{border-radius:10px;padding:8px 10px;color:#fff;font-weight:700;font-size:14px;text-align:center;min-width:110px;opacity:.35;transition:all .3s;cursor:pointer}
+.st.on{opacity:1;transform:scale(1.06);box-shadow:0 5px 14px #0003}
+.st small{display:block;font-weight:400;font-size:12px}
+.arr{color:var(--mut);font-size:20px}
+.cell{background:#fff;border:1px solid var(--line);border-radius:10px;margin:8px 0;overflow:hidden}
+.cell .hd{display:flex;justify-content:space-between;align-items:center;background:#f1f4f9;padding:5px 10px;font-size:14px}
+.lang{display:flex;gap:4px}.lang button{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:13px;padding:2px 8px;cursor:pointer}.lang button.on{background:var(--or);color:#fff;border-color:var(--or)}
+.cell .mono{border-radius:0;margin:0}
+.slots{display:grid;gap:8px;margin-top:8px}
+.ex{border:2px solid var(--teal);border-radius:10px;padding:6px;background:#f2fbf9}
+.ex b{font-size:13px;color:var(--teal)}
+.core{display:inline-block;width:64px;height:38px;margin:3px;border-radius:7px;background:#e6ecf3;font:12px/38px ui-monospace,monospace;text-align:center;transition:all .25s}
+.core.run{background:var(--or);color:#fff;transform:scale(1.07)}
+.parts{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.part{width:46px;height:30px;border-radius:6px;background:#c9d6ea;font:12px/30px monospace;text-align:center}
+.part.done{background:var(--ok);color:#fff}
+.plan{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-height:44px;background:#f6f8fc;border:2px dashed var(--line);border-radius:10px;padding:6px}
+.pnode{background:#e8eef9;border-radius:8px;padding:5px 9px;font:13px ui-monospace,monospace}
+.pnode.lit{background:var(--ok);color:#fff}
+.need{display:flex;gap:8px;align-items:center;padding:6px 8px;border:2px solid var(--line);border-radius:10px;margin:4px 0;cursor:pointer;background:#fff;font-size:15px}
+.need.on{border-color:var(--navy);background:#eef4ff}
+.arch{border-radius:14px;padding:12px;border:3px solid var(--line);background:#fff;transition:all .3s}
+.arch.win{border-color:var(--ok);background:#f2fbf5;box-shadow:0 6px 18px #1a8a4a33}
+.arch.lose{opacity:.55}
+.arch li{font-size:15px;list-style:none;margin:3px 0}
+.layer{border-radius:14px;padding:12px;color:#fff;cursor:pointer;transition:all .3s;text-align:center}
+.layer.on{transform:translateY(-4px);box-shadow:0 8px 20px #0004}
+.layer small{display:block;opacity:.9;font-size:14px}
+.lane{position:relative;height:64px;background:#f6f8fc;border-radius:10px;border:1px solid var(--line);margin:6px 0;overflow:hidden}
+.dot{position:absolute;top:22px;width:18px;height:18px;border-radius:50%;background:var(--blue);transition:left .3s linear}
+.bucket{position:absolute;right:8px;top:8px;width:120px;height:46px;border:2px dashed var(--gold);border-radius:8px;font-size:13px;text-align:center;padding-top:4px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.kpi b{display:block;font-size:24px;color:var(--navy)}
+.log{display:flex;gap:6px;flex-wrap:wrap}
+.lf{background:#0f1729;color:#9fe;border-radius:8px;padding:5px 9px;font:12px ui-monospace,monospace;cursor:pointer;border:2px solid transparent}
+.lf.on{border-color:var(--or)}
+.rule{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;margin:4px 0;background:#fff;font-size:15px}
+.rule .pb{width:120px;height:10px;background:#eef1f5;border-radius:5px;overflow:hidden}.rule .pb i{display:block;height:100%}
+.dim{font-size:12px;font-weight:800;border-radius:5px;padding:1px 6px;color:#fff}
+.quiz{border:2px solid var(--line);border-radius:12px;padding:10px;background:#fff;margin:6px 0}
+.quiz.ok{border-color:var(--ok);background:#f2fbf5}.quiz.no{border-color:var(--bad)}
+.outc{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;background:#fff;font-size:17px}
+.outc.ok{border-color:var(--ok);background:#f2fbf5}.outc .ic{font-size:26px}
+.prog{height:8px;background:#e6ecf3;border-radius:5px;overflow:hidden;margin:4px 20px 0}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--teal));transition:width .5s}
+.disc{font-size:13px;color:var(--mut);margin-top:12px}
+.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700;color:#fff}
+</style>
+</head>
+<body>
+<header><h1>🧱 Day 1 · Lakehouse, Delta Lake & Data Preparation</h1><p>Azure Databricks · one story all day: <b>PayFlow</b>, a payments company turning raw transactions into trusted data</p></header>
+<nav id="nav">
+  <button data-t="t1" class="on">① Databricks & compute</button>
+  <button data-t="t2">② Spark engine</button>
+  <button data-t="t3">③ DataFrames & SQL</button>
+  <button data-t="t4">④ Lakehouse & Medallion</button>
+  <button data-t="t5">⑤ Ingestion → Bronze</button>
+  <button data-t="t6">⑥ Delta Lake</button>
+  <button data-t="t7">⑦ Silver layer</button>
+  <button data-t="t8">⑧ Data quality</button>
+  <button data-t="t9">🎯 Outcomes</button>
+</nav>
+<div class="prog"><i id="progBar" style="width:0"></i></div>
+<main>
+
+<!-- 1 ARCH -->
+<section class="tab on" id="t1">
+  <span class="mod">MODULE 1 · Azure Databricks fundamentals</span>
+  <h2>① Architecture, workspace, notebooks & compute</h2>
+  <div class="def">📖 Databricks is split in two. The <b>control plane</b> is the "office" that Databricks runs: the web UI, notebooks, job scheduler and Unity Catalog. The <b>data plane</b> is the "factory" inside <b>your Azure subscription</b>: clusters (VMs) that do the work and ADLS Gen2 storage that holds your data. <b>Your data never leaves your subscription.</b></div>
+  <div class="wide">
+    <div class="card"><b>Click any box to learn what it does</b>, or trace a real notebook run:<br>
+      <button class="btn go" id="trace">▶ Trace: I run a notebook cell</button>
+      <div id="archInfo" class="out info">👆 Click a component on the map.</div></div>
+    <div class="card"><svg id="archSvg" viewBox="0 0 820 400"></svg></div>
+  </div>
+  <div class="card"><h3>🖥️ Which compute should PayFlow use? <span style="font-size:15px;color:var(--mut)">(pick one for each scenario)</span></h3><div id="quiz"></div></div>
+</section>
+
+<!-- 2 SPARK -->
+<section class="tab" id="t2">
+  <span class="mod">MODULE 1 · Apache Spark fundamentals</span>
+  <h2>② Spark: one driver, many workers, data split into partitions</h2>
+  <div class="def">📖 Spark cuts data into <b>partitions</b>. The <b>driver</b> plans the work and each <b>executor</b> core processes one partition at a time (a <b>task</b>). More workers means more tasks run at once. Spark is also <b>lazy</b>: transformations only build a plan, and nothing runs until you call an <b>action</b>.</div>
+  <div class="ana">🍕 Analogy: 16 pizzas to bake (partitions). Add more ovens (cores) and they're done in fewer rounds (waves).</div>
+  <div class="two">
+    <div class="card">
+      <label class="s">Worker nodes (2 cores each) <span id="wV"></span></label><input type="range" id="wk" min="1" max="4" value="1">
+      <label class="s">Partitions of the transactions file <span id="pV"></span></label><input type="range" id="pt" min="4" max="16" step="4" value="16">
+      <button class="btn go" id="runSpark">▶ Run job</button>
+      <div class="parts" id="parts"></div><div class="slots" id="slots"></div><div id="sparkOut"></div>
+    </div>
+    <div class="card">
+      <h3>🦥 Lazy evaluation: build a plan, then trigger it</h3>
+      <div style="font-size:15px">Transformations (add to plan):</div>
+      <div class="chips"><button class="chip" data-p='spark.read.csv("payments/")'>read</button><button class="chip" data-p='.filter(status=="SUCCESS")'>filter</button><button class="chip" data-p='.select("merchant_id","amount")'>select</button><button class="chip" data-p='.groupBy("merchant_id").sum("amount")'>groupBy</button></div>
+      <div style="font-size:15px">Actions (make Spark actually run):</div>
+      <div class="chips"><button class="btn" id="act1">.count()</button><button class="btn" id="act2">.show()</button><button class="btn ghost" id="planReset">↺ reset</button></div>
+      <div class="plan" id="plan"><span style="color:var(--mut)">empty plan…</span></div>
+      <div id="lazyOut"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 DATAFRAMES -->
+<section class="tab" id="t3">
+  <span class="mod">MODULE 1 · DataFrames, Spark SQL & notebooks</span>
+  <h2>③ DataFrames & Spark SQL: two languages, one engine</h2>
+  <div class="def">📖 A <b>DataFrame</b> is a distributed table with named, typed columns. You can query it with <b>PySpark</b> or with <b>SQL</b>: both compile to the <b>same plan</b> and give the same result. In a notebook you switch languages per cell with <code>%sql</code> and <code>%python</code>.</div>
+  <div class="chips" id="dfq"></div>
+  <div class="two">
+    <div>
+      <div class="cell"><div class="hd"><span>📓 Cell [1] · PayFlow_Exploration</span><div class="lang"><button data-l="py" class="on">Python</button><button data-l="sql">SQL</button></div></div><div class="mono" id="dfCode" style="min-height:150px"></div></div>
+      <button class="btn go" id="dfRun">▶ Run cell (Shift+Enter)</button>
+      <div class="out info" id="dfNote">💡 Switch the language and run again: the result is identical.</div>
+    </div>
+    <div><b>Result</b> <span id="dfMeta" style="font-size:14px;color:var(--mut)"></span><div class="tw" id="dfRes" style="margin-top:6px"></div></div>
+  </div>
+</section>
+
+<!-- 4 LAKEHOUSE -->
+<section class="tab" id="t4">
+  <span class="mod">MODULE 1 · Lakehouse · Medallion · Batch vs streaming</span>
+  <h2>④ Why a Lakehouse? Then the Medallion design</h2>
+  <div class="def">📖 A <b>data lake</b> is cheap open files with no reliability. A <b>warehouse</b> is reliable and fast for BI, but costly, closed, and poor at ML on raw data. A <b>lakehouse</b> puts warehouse reliability (Delta Lake) on top of lake storage.</div>
+  <div class="card"><b>Tick what PayFlow needs → see which architecture survives:</b>
+    <div class="two"><div id="needs"></div><div class="three" id="archs"></div></div></div>
+  <div class="card"><h3>🥉🥈🥇 Medallion: the same payment, layer by layer (click a layer)</h3>
+    <div class="three" id="layers"></div><div class="tw" id="layerView" style="margin-top:10px"></div><div id="layerNote"></div></div>
+  <div class="card"><h3>⏱️ Batch vs ⚡ Streaming: watch payments arrive</h3>
+    <button class="btn go" id="bsRun">▶ Start 12 seconds of traffic</button>
+    <div><b>Batch</b> (job runs every 4 s) · dashboard freshness: <span id="bLat">–</span></div><div class="lane" id="laneB"><div class="bucket" id="bkt">batch bucket<br><b id="bCount">0</b></div></div>
+    <div><b>Streaming</b> (each event processed as it arrives) · dashboard freshness: <span id="sLat">–</span></div><div class="lane" id="laneS"></div>
+    <div class="out info">💡 <b>Batch</b>: cheaper and simpler, good for nightly reports and reconciliation. <b>Streaming</b>: seconds of latency, good for fraud alerts and live success-rate monitoring. In Databricks both use the same DataFrame API (<code>read</code> vs <code>readStream</code>).</div></div>
+</section>
+
+<!-- 5 BRONZE -->
+<section class="tab" id="t5">
+  <span class="mod">MODULE 2 · Data ingestion & Bronze layer</span>
+  <h2>⑤ Ingest from ADLS Gen2 into Bronze, keeping the original data</h2>
+  <div class="def">📖 Bronze = <b>raw data as received</b>, plus <b>audit columns</b> (when and where it came from). You choose <b>schema inference</b> (Spark guesses) or an <b>explicit schema</b> (you declare it), and how to treat <b>bad records</b>. <b>Incremental ingestion</b> (Auto Loader) processes only new files, remembered in a checkpoint.</div>
+  <div class="two">
+    <div class="card">
+      <b>📂 abfss://raw@payflowlake.dfs.core.windows.net/payments/</b>
+      <div class="mono" id="rawFile" style="font-size:12.5px;max-height:190px"></div>
+      <label class="s">Schema</label><div class="chips" id="schemaMode"></div>
+      <label class="s">Bad-record mode</label><div class="chips" id="badMode"></div>
+      <label style="display:block;margin-top:8px;font-weight:700"><input type="checkbox" id="audit"> Add audit columns (_ingest_ts, _source_file)</label>
+      <button class="btn go" id="ingest">▶ Ingest to bronze.payments</button>
+      <div class="mono" id="ingCode" style="margin-top:8px;font-size:12.5px"></div>
+    </div>
+    <div class="card"><b>Result: bronze.payments</b> <span id="schemaOut" style="font-size:14px"></span><div class="tw" id="bronzeT" style="margin-top:6px"></div><div id="ingOut"></div></div>
+  </div>
+  <div class="card"><h3>🔁 Incremental ingestion with Auto Loader</h3>
+    <div class="two"><div><button class="btn" id="newFile">📥 A new file lands in ADLS</button><button class="btn go" id="alRun">▶ Run Auto Loader</button><button class="btn ghost" id="fullRun">🐢 Run a full reload instead</button>
+      <div id="alFiles" style="margin-top:8px"></div></div>
+      <div><b>📌 Checkpoint (files already processed)</b><div class="mono" id="ckpt" style="min-height:90px"></div><div id="alOut"></div></div></div></div>
+  <div class="card"><b>🧾 Other sources ingested the same way:</b> <span class="badge" style="background:var(--brz)">customers.csv</span> <span class="badge" style="background:var(--brz)">merchants.json</span> <span class="badge" style="background:var(--brz)">bank_codes.csv</span> <span class="badge" style="background:var(--brz)">refunds/*.json</span> <span style="font-size:15px;color:var(--mut)"> (masters used in the Silver joins)</span></div>
+</section>
+
+<!-- 6 DELTA -->
+<section class="tab" id="t6">
+  <span class="mod">MODULE 3 · Delta Lake fundamentals</span>
+  <h2>⑥ Delta Lake = Parquet files + a transaction log</h2>
+  <div class="def">📖 Every change writes new Parquet files <b>plus a JSON commit</b> in <code>_delta_log/</code>. That log gives you <b>ACID</b> (all or nothing), <b>schema enforcement</b>, <b>time travel</b> and <b>history</b>. Plain Parquet has none of these.</div>
+  <div class="ana">📒 Analogy: Parquet files are the pages; <code>_delta_log</code> is the table of contents. A page not listed in the contents doesn't exist for readers.</div>
+  <div class="wide">
+    <div class="card">
+      <b>Run operations on silver.payments_delta</b>
+      <button class="btn" data-op="update" style="display:block">✏️ UPDATE: fix T1002 amount -50 → 50</button>
+      <button class="btn" data-op="delete" style="display:block">🗑️ DELETE test transaction T1003</button>
+      <button class="btn" data-op="merge" style="display:block">🔀 MERGE late updates (T1004 refunded + new T1010)</button>
+      <button class="btn red" data-op="badtype" style="display:block">💥 Append amount = "abc" (wrong type)</button>
+      <button class="btn red" data-op="newcol" style="display:block">➕ Append rows with a new column "channel"</button>
+      <label style="display:block;margin:6px 0;font-weight:700"><input type="checkbox" id="mergeSchema"> option("mergeSchema", "true")</label>
+      <div class="mono" id="opCode" style="font-size:12.5px;min-height:80px"></div><div id="opOut"></div>
+    </div>
+    <div>
+      <div class="card"><b>📁 _delta_log/</b> (click a commit to time travel: <code>VERSION AS OF n</code>)<div class="log" id="dlog" style="margin-top:6px"></div>
+        <div style="margin-top:8px"><b id="viewLbl"></b> <button class="btn ghost" id="restore" style="display:none"></button></div>
+        <div class="tw" id="deltaT" style="margin-top:6px"></div></div>
+      <div class="card"><b>📜 DESCRIBE HISTORY</b><div class="tw" id="hist"></div></div>
+    </div>
+  </div>
+  <div class="card"><h3>⚡ ACID test: the cluster crashes halfway through a write of 4 files</h3>
+    <div class="two"><div><button class="btn red" id="crashP">💥 Crash a plain Parquet write</button><div id="crashPOut"></div></div><div><button class="btn red" id="crashD">💥 Crash a Delta write</button><div id="crashDOut"></div></div></div></div>
+</section>
+
+<!-- 7 SILVER -->
+<section class="tab" id="t7">
+  <span class="mod">MODULE 4 · Silver-layer transformation</span>
+  <h2>⑦ Silver: clean, validate & enrich, one step at a time</h2>
+  <div class="def">📖 Silver turns raw Bronze into <b>trusted, joined, typed</b> data. Each step below is one line of PySpark. Rows that can't be fixed aren't silently dropped: they go to a <b>rejected table</b> with a reason.</div>
+  <div class="pipe" id="silPipe"></div>
+  <button class="btn go" id="silNext">▶ Apply next step</button><button class="btn ghost" id="silReset">↺ Reset</button>
+  <div class="two" style="margin-top:8px">
+    <div><div class="mono" id="silCode" style="font-size:12.5px;min-height:70px"></div><div id="silNote"></div>
+      <b style="display:block;margin-top:8px">🚫 silver.payments_rejected</b><div class="tw" id="rejT"></div></div>
+    <div><b>silver.payments</b> <span id="silCount" style="font-size:14px;color:var(--mut)"></span><div class="tw" id="silT" style="margin-top:6px;max-height:430px"></div></div>
+  </div>
+</section>
+
+<!-- 8 DQ -->
+<section class="tab" id="t8">
+  <span class="mod">MODULE 5 · Data-quality controls</span>
+  <h2>⑧ Data quality: rules, thresholds, quarantine & a report</h2>
+  <div class="def">📖 Five quality dimensions: <b>Completeness</b> (nothing missing), <b>Accuracy</b> (values are correct), <b>Uniqueness</b> (no duplicates), <b>Validity</b> (allowed values and formats), <b>Consistency</b> (agrees with the other tables). Rows failing a rule go to <b>quarantine</b>. If the pass rate drops below the <b>threshold</b>, the pipeline <b>stops</b> before publishing bad data.</div>
+  <div class="two">
+    <div class="card"><b>Rules (toggle on/off)</b><div id="rules"></div>
+      <label class="s">Pass-rate threshold to publish <span id="thV"></span></label><input type="range" id="th" min="50" max="100" step="5" value="80">
+      <div id="gate"></div></div>
+    <div><div class="card"><b>📊 Quality report</b><div class="kpi" id="dqKpi"></div><div id="dims" style="margin-top:8px"></div></div>
+      <div class="card"><b>🧪 dq.payments_quarantine</b><div class="tw" id="quar"></div></div></div>
+  </div>
+</section>
+
+<!-- 9 OUTCOMES -->
+<section class="tab" id="t9">
+  <h2>🎯 Day 1 outcomes: they tick themselves as you explore</h2>
+  <div id="outs"></div>
+  <div class="card" style="margin-top:12px"><b>🗺️ What you built today</b>
+    <div class="pipe"><div class="st on" style="background:#2b6cb0">ADLS Gen2<small>raw files</small></div><span class="arr">→</span><div class="st on" style="background:var(--brz)">🥉 Bronze<small>raw + audit</small></div><span class="arr">→</span><div class="st on" style="background:var(--teal)">Δ Delta<small>ACID · history</small></div><span class="arr">→</span><div class="st on" style="background:var(--slv)">🥈 Silver<small>clean + joined</small></div><span class="arr">→</span><div class="st on" style="background:var(--ok)">✅ DQ gate<small>quarantine</small></div><span class="arr">→</span><div class="st" style="background:var(--gold)">🥇 Gold<small>Day 2 →</small></div></div></div>
+  <div class="disc">Teaching simulation: cluster timings, file names and outputs are illustrative. No real cluster or storage is used. The code snippets reflect real PySpark/Delta APIs.</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NS='http://www.w3.org/2000/svg';function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.appendChild(e);return e}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));window.scrollTo(0,0)});
+const done={};const ALLK=['arch','quiz','spark','lazy','df','lake','medal','stream','bronze','auto','delta','travel','acid','silver','dq'];
+function mark(k){if(done[k])return;done[k]=true;$('progBar').style.width=(ALLK.filter(x=>done[x]).length/ALLK.length*100)+'%';outs()}
+function chipRow(id,items,cb,init){$(id).innerHTML=items.map((t,i)=>`<button class="chip" data-i="${i}">${esc(t)}</button>`).join('');const set=i=>[...$(id).children].forEach((x,k)=>x.classList.toggle('on',k===i));[...$(id).children].forEach(b=>b.onclick=()=>{set(+b.dataset.i);cb(+b.dataset.i)});if(init!=null)set(init)}
+function tbl(cols,rows,cls){return `<table class="t"><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${rows.map((r,i)=>`<tr class="${cls?cls(r,i):''}">${cols.map(c=>r[c]==null||r[c]===''?`<td class="nul">${r[c]===''?'""':'null'}</td>`:`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`}
+
+/* ===== SHARED PAYFLOW DATA ===== */
+const RAW=[
+ {txn_id:'T1001',customer_id:'C01',merchant_id:'M01',amount:'2500',currency:'INR',status:'SUCCESS',bank_code:'00',start:'10:00:01',end:'10:00:03'},
+ {txn_id:'T1002',customer_id:'C02',merchant_id:'M02',amount:'-50',currency:'INR',status:'success',bank_code:'00',start:'10:01:10',end:'10:01:11'},
+ {txn_id:'T1003',customer_id:'C03',merchant_id:'M01',amount:'1200',currency:'USD',status:'FAILED',bank_code:'51',start:'10:02:00',end:'10:02:06'},
+ {txn_id:'T1003',customer_id:'C03',merchant_id:'M01',amount:'1200',currency:'USD',status:'FAILED',bank_code:'51',start:'10:02:00',end:'10:02:06'},
+ {txn_id:'T1004',customer_id:'C04',merchant_id:'M03',amount:'780',currency:'INR',status:'Success ',bank_code:'00',start:'10:03:30',end:'10:03:32'},
+ {txn_id:'T1005',customer_id:'',merchant_id:'M02',amount:'300',currency:'INR',status:'PENDING',bank_code:'',start:'10:04:00',end:'10:04:09'},
+ {txn_id:'T1006',customer_id:'C02',merchant_id:'M09',amount:'999',currency:'XYZ',status:'FAILED',bank_code:'91',start:'10:05:12',end:'10:05:20'},
+ {txn_id:'',customer_id:'C05',merchant_id:'M01',amount:'450',currency:'INR',status:'SUCCESS',bank_code:'00',start:'10:06:00',end:'10:06:02'},
+ {txn_id:'T1008',customer_id:'C05',merchant_id:'M03',amount:'1500',currency:'EUR',status:'REFUNDED',bank_code:'00',start:'10:07:40',end:'10:07:43'},
+ {txn_id:'T1009',customer_id:'C01',merchant_id:'M02',amount:'abc',currency:'INR',status:'SUCCESS',bank_code:'00',start:'10:08:00',end:'10:08:01'}];
+const CUST={C01:['Asha','Delhi'],C02:['Ravi','Mumbai'],C03:['Meera','Pune'],C04:['John','Bengaluru'],C05:['Lina','Chennai']};
+const MER={M01:'BookMart',M02:'QuickFood',M03:'TravelGo'};
+const BANK={'00':'Approved','51':'Insufficient funds','91':'Issuer unavailable'};
+const LATE={txn_id:'T1004',customer_id:'C04',merchant_id:'M03',amount:'780',currency:'INR',status:'REFUNDED',bank_code:'00',start:'10:03:30',end:'10:03:32',_late:'arrived 11:40'};
+const secs=t=>{const[h,m,s]=t.split(':').map(Number);return h*3600+m*60+s};
+
+/* ===== 1 ARCHITECTURE ===== */
+const AB={user:[20,170,120,60,'#0b2545','👩‍💻 You (browser)','You open the workspace in a browser, write notebooks, and click Run. Sign-in is through Microsoft Entra ID.'],
+ web:[190,60,170,52,'#1f5fbf','🌐 Web app / Workspace','The workspace UI: folders, notebooks, repos, dashboards. It lives in the control plane, which Databricks manages.'],
+ nb:[190,122,170,52,'#1f5fbf','📓 Notebooks','Cells of Python, SQL, Scala or R. Notebook code is stored in the control plane, but it RUNS on your cluster.'],
+ jobs:[190,184,170,52,'#1f5fbf','⏰ Jobs / Lakeflow','Scheduler that runs notebooks and pipelines on a timetable. Covered on Day 2.'],
+ uc:[190,246,170,52,'#1f5fbf','🔐 Unity Catalog','One place for governance: who can read which catalog, schema or table, plus lineage and audit.'],
+ cm:[190,308,170,52,'#1f5fbf','🧭 Cluster manager','Asks Azure to create, resize or terminate the VMs that make up your compute.'],
+ drv:[470,80,150,56,'#0f8a7a','🧠 Driver node','Runs your notebook code, builds the Spark plan, and splits it into tasks for the workers.'],
+ w1:[470,160,150,46,'#0f8a7a','⚙️ Worker 1','Executors that process partitions in parallel.'],
+ w2:[470,214,150,46,'#0f8a7a','⚙️ Worker 2','More workers mean more parallel tasks (see tab ②).'],
+ adls:[660,140,140,110,'#2b6cb0','🗄️ ADLS Gen2','Your data lake: raw files, plus Delta tables stored as Parquet + _delta_log. Accessed through abfss:// paths.']};
+function drawArch(hl){const s=$('archSvg');s.innerHTML='';
+ el('rect',{x:170,y:20,width:210,height:360,rx:14,fill:'#eef4ff',stroke:'#1f5fbf','stroke-dasharray':'6 4'},s);el('text',{x:275,y:42,'text-anchor':'middle','font-size':15,'font-weight':800,fill:'#1f5fbf'},s,'CONTROL PLANE · Databricks');
+ el('rect',{x:450,y:20,width:362,height:360,rx:14,fill:'#eaf7f4',stroke:'#0f8a7a','stroke-dasharray':'6 4'},s);el('text',{x:631,y:42,'text-anchor':'middle','font-size':15,'font-weight':800,fill:'#0f8a7a'},s,'DATA PLANE · your Azure subscription');
+ el('rect',{x:460,y:62,width:170,height:210,rx:10,fill:'none',stroke:'#0f8a7a'},s);el('text',{x:545,y:290,'text-anchor':'middle','font-size':13,fill:'#0f8a7a'},s,'Cluster (VMs)');
+ [['user','web'],['web','nb'],['cm','drv'],['drv','w1'],['drv','w2'],['w1','adls'],['w2','adls'],['nb','drv']].forEach(([a,b])=>{const A=AB[a],B=AB[b];el('line',{x1:A[0]+A[2]/2,y1:A[1]+A[3]/2,x2:B[0]+B[2]/2,y2:B[1]+B[3]/2,stroke:hl&&hl.includes(a)&&hl.includes(b)?'#d9480f':'#c3ccd9','stroke-width':hl&&hl.includes(a)&&hl.includes(b)?4:2},s)});
+ for(const k in AB){const[x,y,w,h,c,t]=AB[k];const g=el('g',{style:'cursor:pointer'},s);el('rect',{x,y,width:w,height:h,rx:10,fill:c,opacity:hl&&!hl.includes(k)?.3:1,stroke:hl&&hl.includes(k)?'#d9480f':'none','stroke-width':4},g);el('text',{x:x+w/2,y:y+h/2+5,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'},g,t);g.onclick=()=>{drawArch([k]);$('archInfo').innerHTML=`<b>${t}</b><br>${AB[k][6]}`;mark('arch')}}}
+drawArch();
+$('trace').onclick=async()=>{const steps=[[['user','web'],'1️⃣ You press Shift+Enter in the browser.'],[['web','nb'],'2️⃣ The workspace sends your cell to the notebook service (control plane).'],[['cm','drv'],'3️⃣ If no cluster is running, the cluster manager starts VMs in YOUR subscription.'],[['nb','drv'],'4️⃣ The code is sent to the driver, which builds a Spark plan.'],[['drv','w1','w2'],'5️⃣ The driver splits the plan into tasks across the workers.'],[['w1','w2','adls'],'6️⃣ Workers read and write data directly in ADLS Gen2. The data never passes through the control plane.'],[['nb','drv','web','user'],'7️⃣ Only the small result (e.g. 20 rows to display) goes back to your browser. ✅']];
+ $('trace').disabled=true;for(const[h,t]of steps){drawArch(h);$('archInfo').innerHTML=t;await sleep(1500)}$('trace').disabled=false;mark('arch')};
+const QZ=[['Analyst exploring payment files interactively in a notebook','All-purpose cluster','Shared, interactive, stays on while you work; set auto-termination!'],
+ ['Nightly 2 AM pipeline that builds Bronze → Silver','Job cluster','Created for the job and terminated after it: cheapest for scheduled work.'],
+ ['Power BI and SQL dashboards querying Gold tables','SQL warehouse','Optimised for SQL/BI with the Photon engine; Power BI connects here.'],
+ ['Team wants instant start-up and no cluster tuning at all','Serverless compute','Databricks manages the VMs: starts in seconds, pay per use.']];
+const QOPT=['All-purpose cluster','Job cluster','SQL warehouse','Serverless compute'];const qok=new Set();
+$('quiz').innerHTML=QZ.map((q,i)=>`<div class="quiz" id="qz${i}"><b>${i+1}. ${esc(q[0])}</b><div class="chips">${QOPT.map(o=>`<button class="chip" data-q="${i}" data-o="${o}">${o}</button>`).join('')}</div><div id="qa${i}" style="font-size:15px"></div></div>`).join('');
+$('quiz').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,ok=b.dataset.o===QZ[i][1];$('qz'+i).className='quiz '+(ok?'ok':'no');$('qa'+i).innerHTML=ok?'✅ '+QZ[i][2]:'❌ Not ideal here. Try again.';if(ok)qok.add(i);if(qok.size===4)mark('quiz')});
+
+/* ===== 2 SPARK ===== */
+function sparkUI(){const w=+$('wk').value,p=+$('pt').value;$('wV').textContent=w+' worker'+(w>1?'s':'')+' = '+w*2+' cores';$('pV').textContent=p;
+ $('parts').innerHTML=[...Array(p)].map((_,i)=>`<div class="part" id="pp${i}">P${i}</div>`).join('');
+ $('slots').style.gridTemplateColumns=`repeat(${Math.min(w,2)},1fr)`;$('slots').innerHTML=[...Array(w)].map((_,i)=>`<div class="ex"><b>⚙️ Worker ${i+1}</b><br><span class="core" id="c${i*2}">core</span><span class="core" id="c${i*2+1}">core</span></div>`).join('');$('sparkOut').innerHTML=''}
+['wk','pt'].forEach(i=>$(i).oninput=sparkUI);sparkUI();
+const sparkRuns={};
+$('runSpark').onclick=async()=>{const w=+$('wk').value,p=+$('pt').value,c=w*2,waves=Math.ceil(p/c);$('runSpark').disabled=true;
+ for(let v=0;v<waves;v++){for(let k=0;k<c;k++){const t=v*c+k;if(t<p){$('c'+k).classList.add('run');$('c'+k).textContent='P'+t}}await sleep(550);for(let k=0;k<c;k++){const t=v*c+k;$('c'+k).classList.remove('run');$('c'+k).textContent='core';if(t<p)$('pp'+t).classList.add('done')}}
+ sparkRuns[w]=waves;$('sparkOut').innerHTML=`<div class="out ok">✅ ${p} tasks on ${c} cores = <b>${waves} wave${waves>1?'s':''}</b> ≈ ${waves*4}s.${w<4?' Try more workers!':' 🚀 Max parallelism.'}${Object.keys(sparkRuns).length>1?'\nCompare: '+Object.entries(sparkRuns).map(([k,v])=>k+' worker(s) → '+v+' waves').join(' · '):''}</div>`;$('runSpark').disabled=false;if(Object.keys(sparkRuns).length>1)mark('spark')};
+let plan=[];function drawPlan(lit){$('plan').innerHTML=plan.length?plan.map((p,i)=>(i?'<span class="arr">→</span>':'')+`<span class="pnode ${lit?'lit':''}">${esc(p)}</span>`).join(''):'<span style="color:var(--mut)">empty plan…</span>'}
+document.querySelectorAll('#t2 .chip[data-p]').forEach(b=>b.onclick=()=>{if(!plan.length&&!b.dataset.p.startsWith('spark')){$('lazyOut').innerHTML='<div class="out warn">👉 Start with read: a plan needs a data source.</div>';return}plan.push(b.dataset.p);drawPlan();$('lazyOut').innerHTML=`<div class="out info">💤 Transformation added. <b>0 jobs run, 0 bytes read.</b> Spark is only taking notes (${plan.length} step plan).</div>`});
+async function act(name){if(!plan.length){$('lazyOut').innerHTML='<div class="out warn">Add read first.</div>';return}$('lazyOut').innerHTML='<div class="out warn">⚙️ Action called → Catalyst optimizer builds the physical plan…</div>';await sleep(700);drawPlan(true);
+ const f=plan.some(p=>p.includes('filter'));$('lazyOut').innerHTML=`<div class="out ok">🚀 <b>${name}</b> triggered 1 job.\n${f?'🧠 Optimizer pushed the filter down into the file scan, so less data is read.\n':''}Result: ${name==='.count()'?(f?'5 rows':'10 rows'):'(table printed below the cell)'}</div>`;mark('lazy')}
+$('act1').onclick=()=>act('.count()');$('act2').onclick=()=>act('.show()');$('planReset').onclick=()=>{plan=[];drawPlan();$('lazyOut').innerHTML=''};
+
+/* ===== SILVER PIPELINE (shared by tabs 3,4,7) ===== */
+const STEPS=[
+ ['🧹 Dedupe','drop exact duplicates','df = df.dropDuplicates()',rows=>{const seen=new Set(),rej=[];const out=rows.filter(r=>{const k=JSON.stringify({...r,_chg:0});if(seen.has(k)){rej.push([r,'duplicate row']);return false}seen.add(k);return true});return[out,rej,'1 exact duplicate of T1003 removed.']}],
+ ['🔤 Standardize status','trim + upper','df = df.withColumn("status", upper(trim("status")))',rows=>[rows.map(r=>{const s=r.status.trim().toUpperCase();return s!==r.status?{...r,status:s,_chg:1}:r}),[],'"success" and "Success " → SUCCESS.']],
+ ['🔢 Cast amount','string → double','df = df.withColumn("amount", col("amount").cast("double"))',rows=>[rows.map(r=>{const n=Number(r.amount);return{...r,amount:isNaN(n)?null:n,_chg:isNaN(n)?1:r._chg}}),[],'"abc" cannot be a number → null (caught in the next step).']],
+ ['✅ Validate amount','amount > 0','good = df.filter("amount > 0")\nbad  = df.filter("amount <= 0 OR amount IS NULL")',rows=>{const rej=[];const out=rows.filter(r=>{if(r.amount==null||r.amount<=0){rej.push([r,r.amount==null?'amount not numeric':'amount ≤ 0']);return false}return true});return[out,rej,'Negative and non-numeric amounts moved to rejected.']}],
+ ['🔗 Join customer + merchant','enrich','df = (df.join(customers, "customer_id", "left")\n        .join(merchants, "merchant_id", "left"))',rows=>{const rej=[];const out=[];rows.forEach(r=>{if(!r.txn_id){rej.push([r,'missing txn_id']);return}if(!CUST[r.customer_id]){rej.push([r,'unknown customer']);return}if(!MER[r.merchant_id]){rej.push([r,'unknown merchant']);return}out.push({...r,customer:CUST[r.customer_id][0],city:CUST[r.customer_id][1],merchant:MER[r.merchant_id],_chg:1})});return[out,rej,'Names added; orphan rows (no customer/merchant/txn_id) rejected.']}],
+ ['🏦 Map bank codes','code → message','df = df.join(bank_codes, "bank_code", "left")\n       .fillna({"bank_msg": "UNKNOWN"})',rows=>[rows.map(r=>({...r,bank_msg:BANK[r.bank_code]||'UNKNOWN',_chg:1})),[],'00 → Approved, 51 → Insufficient funds…']],
+ ['⏱️ Processing duration','end − start','df = df.withColumn("duration_s",\n       unix_timestamp("end") - unix_timestamp("start"))',rows=>[rows.map(r=>({...r,duration_s:secs(r.end)-secs(r.start),_chg:1})),[],'Seconds from request to bank response: a Day 2 KPI (P95).']],
+ ['🕓 Late-arriving data','MERGE latest wins','silver.alias("t").merge(late.alias("s"), "t.txn_id = s.txn_id")\n  .whenMatchedUpdateAll().whenNotMatchedInsertAll().execute()',rows=>[rows.map(r=>r.txn_id===LATE.txn_id?{...r,status:'REFUNDED',_chg:1}:r),[],'A refund for T1004 arrived 1.5 h later; MERGE updated the row instead of duplicating it.']]];
+function runSilver(n){let rows=RAW.map(r=>({...r,_chg:0})),rej=[],note='';for(let i=0;i<n;i++){rows=rows.map(r=>({...r,_chg:0}));const[o,rj,nt]=STEPS[i][3](rows);rows=o;rej=rej.concat(rj.map(([r,why])=>({...r,reason:why,_step:i})));note=nt}return{rows,rej,note}}
+const SILVER=runSilver(STEPS.length).rows;
+
+/* ===== 3 DATAFRAMES ===== */
+const DFQ=[['Inspect schema',`df = spark.table("silver.payments")\ndf.printSchema()`,`DESCRIBE TABLE silver.payments;`,()=>[['col_name','data_type'],[['txn_id','string'],['customer_id','string'],['merchant_id','string'],['amount','double'],['currency','string'],['status','string'],['bank_code','string'],['duration_s','int']]]],
+ ['Revenue by merchant',`(df.filter(col("status") == "SUCCESS")\n   .groupBy("merchant")\n   .agg(sum("amount").alias("revenue"))\n   .orderBy(desc("revenue"))\n   .display())`,`SELECT merchant, SUM(amount) AS revenue\nFROM silver.payments\nWHERE status = 'SUCCESS'\nGROUP BY merchant\nORDER BY revenue DESC;`,()=>{const m={};SILVER.filter(r=>r.status==='SUCCESS').forEach(r=>m[r.merchant]=(m[r.merchant]||0)+r.amount);return[['merchant','revenue'],Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([a,b])=>({merchant:a,revenue:b}))]}],
+ ['Count by status',`df.groupBy("status").count().display()`,`SELECT status, COUNT(*) AS count\nFROM silver.payments\nGROUP BY status;`,()=>{const m={};SILVER.forEach(r=>m[r.status]=(m[r.status]||0)+1);return[['status','count'],Object.entries(m).map(([a,b])=>({status:a,count:b}))]}],
+ ['Big payments > 1000',`df.filter(col("amount") > 1000)\n  .select("txn_id","customer","amount","currency")\n  .display()`,`SELECT txn_id, customer, amount, currency\nFROM silver.payments\nWHERE amount > 1000;`,()=>[['txn_id','customer','amount','currency'],SILVER.filter(r=>r.amount>1000)]]];
+let dfi=1,dfl='py';const dfRan=new Set();
+function dfShow(){const q=DFQ[dfi];$('dfCode').textContent=(dfl==='sql'?'%sql\n'+q[2]:'# PySpark\n'+q[1]);$('dfRes').innerHTML='<div style="padding:20px;color:var(--mut)">Run the cell ▶</div>';$('dfMeta').textContent=''}
+chipRow('dfq',DFQ.map(x=>x[0]),i=>{dfi=i;dfShow()},1);
+document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>{dfl=b.dataset.l;document.querySelectorAll('.lang button').forEach(x=>x.classList.toggle('on',x===b));dfShow()});
+$('dfRun').onclick=async()=>{$('dfRes').innerHTML='<div style="padding:20px">⏳ Spark job running…</div>';await sleep(600);const[c,r]=DFQ[dfi][3]();const rows=Array.isArray(r[0])?r.map(a=>Object.fromEntries(c.map((k,i)=>[k,a[i]]))):r;
+ $('dfRes').innerHTML=tbl(c,rows);$('dfMeta').textContent=`${rows.length} rows · ${dfl==='sql'?'Spark SQL':'PySpark'} · same physical plan`;dfRan.add(dfi+dfl);if([...dfRan].some(x=>x.endsWith('py'))&&[...dfRan].some(x=>x.endsWith('sql')))mark('df')};dfShow();
+
+/* ===== 4 LAKEHOUSE ===== */
+const NEEDS=[['💰 Cheap storage for years of raw files',[1,0,1]],['🔒 ACID: no half-written tables',[0,1,1]],['📊 Fast SQL for Power BI',[0,1,1]],['🤖 ML / Python directly on the data',[1,0,1]],['📂 Open format, no vendor lock-in',[1,0,1]],['🕓 Time travel & audit history',[0,1,1]]];
+const ARCH=[['🌊 Data lake','ADLS files (CSV / Parquet)'],['🏛️ Data warehouse','Proprietary storage'],['🏠 Lakehouse','ADLS + Delta Lake + Databricks']];const needOn=new Set();
+function lake(){$('needs').innerHTML=NEEDS.map((n,i)=>`<div class="need ${needOn.has(i)?'on':''}" data-i="${i}">${needOn.has(i)?'☑️':'⬜'} ${n[0]}</div>`).join('');
+ $('needs').querySelectorAll('.need').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;needOn.has(i)?needOn.delete(i):needOn.add(i);lake()});
+ $('archs').innerHTML=ARCH.map((a,k)=>{const ok=[...needOn].every(i=>NEEDS[i][1][k]);return `<div class="arch ${needOn.size?(ok?'win':'lose'):''}"><b>${a[0]}</b><div style="font-size:13px;color:var(--mut)">${a[1]}</div><ul style="padding:0">${[...needOn].map(i=>`<li>${NEEDS[i][1][k]?'✅':'❌'} ${NEEDS[i][0].slice(2)}</li>`).join('')}</ul></div>`}).join('');if(needOn.size>=4)mark('lake')}
+lake();
+const GOLD=(()=>{const tot=SILVER.length,succ=SILVER.filter(r=>r.status==='SUCCESS').length;const m={};SILVER.filter(r=>r.status==='SUCCESS').forEach(r=>m[r.merchant]=(m[r.merchant]||0)+r.amount);return Object.entries(m).map(([k,v])=>({merchant:k,revenue:v,txns:SILVER.filter(r=>r.merchant===k).length,success_rate:Math.round(SILVER.filter(r=>r.merchant===k&&r.status==='SUCCESS').length/SILVER.filter(r=>r.merchant===k).length*100)+'%'}))})();
+const LAY=[['🥉 Bronze','raw, as received','var(--brz)',()=>tbl(['txn_id','customer_id','merchant_id','amount','currency','status','bank_code'],RAW),'Everything kept, even the bad rows: duplicates, "abc", lowercase status. That makes it replayable and auditable.'],
+ ['🥈 Silver','clean, validated, joined','var(--slv)',()=>tbl(['txn_id','customer','merchant','amount','currency','status','bank_msg','duration_s'],SILVER),'Typed, deduplicated and enriched. Bad rows moved to a rejected table. The single source of truth.'],
+ ['🥇 Gold','business KPIs','var(--gold)',()=>tbl(['merchant','txns','success_rate','revenue'],GOLD),'Aggregated for dashboards and Power BI. Built on Day 2.']];const lseen=new Set();
+$('layers').innerHTML=LAY.map((l,i)=>`<div class="layer" data-i="${i}" style="background:${l[2]}"><b style="font-size:20px">${l[0]}</b><small>${l[1]}</small></div>`).join('');
+$('layers').querySelectorAll('.layer').forEach(d=>d.onclick=()=>{const i=+d.dataset.i;$('layers').querySelectorAll('.layer').forEach(x=>x.classList.toggle('on',x===d));$('layerView').innerHTML=LAY[i][3]();$('layerNote').innerHTML=`<div class="out info">💡 ${LAY[i][4]}</div>`;lseen.add(i);if(lseen.size===3)mark('medal')});
+$('bsRun').onclick=async()=>{$('bsRun').disabled=true;['laneB','laneS'].forEach(l=>$(l).querySelectorAll('.dot').forEach(d=>d.remove()));let pend=0,lastB=0,t0=Date.now();$('bCount').textContent=0;
+ const tick=setInterval(()=>{const now=(Date.now()-t0)/1000;$('bLat').textContent=lastB?`${(now-lastB).toFixed(1)} s old`:'waiting for first batch…'},200);
+ for(let i=0;i<24;i++){const now=(Date.now()-t0)/1000;
+  const db=document.createElement('div');db.className='dot';db.style.left='0px';$('laneB').appendChild(db);requestAnimationFrame(()=>db.style.left='calc(100% - 120px)');setTimeout(()=>{db.remove();pend++;$('bCount').textContent=pend},300);
+  const ds=document.createElement('div');ds.className='dot';ds.style.background='var(--or)';ds.style.left='0px';$('laneS').appendChild(ds);requestAnimationFrame(()=>ds.style.left='calc(100% - 30px)');setTimeout(()=>{ds.remove();$('sLat').innerHTML='<b style="color:var(--ok)">~0.3 s ⚡</b> (event '+(i+1)+')'},300);
+  if(i%8===7){await sleep(200);$('bkt').style.background='#fff4c2';$('bCount').textContent=pend+' → processed!';lastB=(Date.now()-t0)/1000;pend=0;setTimeout(()=>$('bkt').style.background='',400)}
+  await sleep(500)}
+ clearInterval(tick);$('bsRun').disabled=false;mark('stream')};
+
+/* ===== 5 BRONZE ===== */
+const CSV='txn_id,customer_id,merchant_id,amount,currency,status,bank_code\n'+RAW.map(r=>[r.txn_id,r.customer_id,r.merchant_id,r.amount,r.currency,r.status,r.bank_code].join(',')).join('\n')+'\nT1010,C02,M01,640,INR,SUCCESS,00,EXTRA,COLUMNS';
+$('rawFile').textContent='payments_2026_11_23.csv\n'+CSV;
+let sm=0,bm=0;chipRow('schemaMode',['🔮 inferSchema=true','📐 explicit StructType'],i=>{sm=i;ingCode()},0);chipRow('badMode',['PERMISSIVE','DROPMALFORMED','FAILFAST'],i=>{bm=i;ingCode()},0);$('audit').onchange=ingCode;
+function ingCode(){const mode=['PERMISSIVE','DROPMALFORMED','FAILFAST'][bm];$('ingCode').textContent=(sm?`schema = StructType([\n  StructField("txn_id", StringType()),\n  StructField("amount", DoubleType()),  # ...\n  StructField("_corrupt_record", StringType())])\n`:'')+`df = (spark.read.format("csv")\n  .option("header", True)\n  ${sm?'.schema(schema)':'.option("inferSchema", True)'}\n  .option("mode", "${mode}")\n  .load("abfss://raw@payflowlake.dfs.core.windows.net/payments/"))`+($('audit').checked?`\ndf = (df.withColumn("_ingest_ts", current_timestamp())\n        .withColumn("_source_file", col("_metadata.file_path")))`:'')+`\ndf.write.format("delta").mode("append").saveAsTable("bronze.payments")`}
+ingCode();const bseen=new Set();
+$('ingest').onclick=async()=>{$('bronzeT').innerHTML='<div style="padding:20px">⏳ reading…</div>';await sleep(600);const mode=bm,au=$('audit').checked;
+ if(mode===2&&sm===1){$('bronzeT').innerHTML='';$('schemaOut').innerHTML='';$('ingOut').innerHTML='<div class="out bad">💥 FAILFAST: job aborted.\nMalformed record found: T1009 amount "abc" is not a double (and T1010 has extra columns).\nNothing was written. Strict, but you lose the whole batch.</div>';bseen.add('ff');return}
+ let rows=RAW.map(r=>({...r}));rows.push({txn_id:'T1010',customer_id:'C02',merchant_id:'M01',amount:'640',currency:'INR',status:'SUCCESS',bank_code:'00',_bad:1});
+ let cols=['txn_id','customer_id','merchant_id','amount','currency','status','bank_code'];let msg='';
+ if(sm===0){$('schemaOut').innerHTML='inferred: <code>amount: <b style="color:var(--bad)">string</b></code> ⚠️';msg='🔮 Inference saw "abc", so the WHOLE amount column became a string. Inference also needs an extra pass over the data, which is slow on big files.';if(mode===2){msg+='\n(FAILFAST only fires when the schema is strict, and inference made everything a string.)'}}
+ else{$('schemaOut').innerHTML='explicit: <code>amount: <b style="color:var(--ok)">double</b></code> ✅';rows=rows.map(r=>{const bad=r._bad||isNaN(Number(r.amount));return{...r,amount:bad?null:Number(r.amount),_corrupt_record:bad?(r.txn_id+',…,'+(r._bad?'EXTRA,COLUMNS':r.amount)):null}});
+  if(mode===1){const n=rows.length;rows=rows.filter(r=>!r._corrupt_record);msg=`🗑️ DROPMALFORMED silently dropped ${n-rows.length} rows. Rows lost from Bronze cannot be audited!`}else{cols.push('_corrupt_record');msg='✅ PERMISSIVE + explicit schema: the column stays typed, and bad rows are kept with the raw text in _corrupt_record. Best practice for Bronze.'}}
+ if(au){cols=cols.concat(['_ingest_ts','_source_file']);rows=rows.map(r=>({...r,_ingest_ts:'2026-11-23 02:00:14',_source_file:'…/payments_2026_11_23.csv'}))}
+ $('bronzeT').innerHTML=tbl(cols,rows,r=>r._corrupt_record?'chg':'');$('ingOut').innerHTML=`<div class="out ${sm&&mode===0?'ok':'warn'}">${msg}${au?'\n🏷️ Audit columns answer "when and from which file did this row arrive?"':'\n💡 Tick audit columns to make Bronze traceable.'}</div>`;
+ if(sm===1&&mode===0&&au)mark('bronze')};
+let landed=['payments_2026_11_21.csv','payments_2026_11_22.csv'],ck=[],nf=23;
+function al(){$('alFiles').innerHTML=landed.map(f=>`<div style="font:14px ui-monospace,monospace;padding:3px 6px;border-radius:6px;margin:2px 0;background:${ck.includes(f)?'#e7f6ec':'#fff4dc'}">${ck.includes(f)?'✅':'🆕'} ${f}</div>`).join('');$('ckpt').textContent=ck.length?ck.map(f=>'processed: '+f).join('\n'):'(empty: first run)'}
+al();$('newFile').onclick=()=>{landed.push(`payments_2026_11_${nf++}.csv`);al()};
+$('alRun').onclick=async()=>{const todo=landed.filter(f=>!ck.includes(f));if(!todo.length){$('alOut').innerHTML='<div class="out info">😴 Nothing new: 0 files read. Cheap!</div>';return}for(const f of todo){await sleep(400);ck.push(f);al()}
+ $('alOut').innerHTML=`<div class="out ok">⚡ Auto Loader read only <b>${todo.length} new file(s)</b> and skipped ${landed.length-todo.length} already in the checkpoint.\n<code>spark.readStream.format("cloudFiles")…option("checkpointLocation", …)</code></div>`;if(landed.length>2&&ck.length>2)mark('auto')};
+$('fullRun').onclick=()=>{$('alOut').innerHTML=`<div class="out bad">🐢 Full reload re-read all ${landed.length} files, and appending would duplicate ${ck.length} files' worth of rows. With 3 years of daily files that is ~1,000 files every night!</div>`};
+
+/* ===== 6 DELTA ===== */
+const V0=[{txn_id:'T1001',amount:2500,status:'SUCCESS'},{txn_id:'T1002',amount:-50,status:'SUCCESS'},{txn_id:'T1003',amount:1200,status:'FAILED'},{txn_id:'T1004',amount:780,status:'SUCCESS'}];
+let vers=[{v:0,op:'CREATE TABLE',rows:V0,cols:['txn_id','amount','status'],files:2,metrics:'4 rows written'}],viewV=0;const dseen=new Set();
+const OPS={update:['UPDATE silver.payments_delta\nSET amount = 50 WHERE txn_id = \'T1002\';',t=>({rows:t.rows.map(r=>r.txn_id==='T1002'?{...r,amount:50,_c:1}:r),m:'1 row updated (file rewritten)'})],
+ delete:['DELETE FROM silver.payments_delta\nWHERE txn_id = \'T1003\';',t=>({rows:t.rows.filter(r=>r.txn_id!=='T1003'),m:'1 row deleted'})],
+ merge:['MERGE INTO silver.payments_delta t\nUSING late_updates s ON t.txn_id = s.txn_id\nWHEN MATCHED THEN UPDATE SET *\nWHEN NOT MATCHED THEN INSERT *;',t=>{const has=t.rows.some(r=>r.txn_id==='T1010');return{rows:[...t.rows.map(r=>r.txn_id==='T1004'?{...r,status:'REFUNDED',_c:1}:r),...(has?[]:[{txn_id:'T1010',amount:640,status:'SUCCESS',_n:1,...(t.cols.includes('channel')?{channel:null}:{})}])],m:has?'1 updated, 0 inserted':'1 updated, 1 inserted'}}],
+ badtype:['df.write.format("delta").mode("append")\n  .saveAsTable("silver.payments_delta")  # amount = "abc"',()=>({err:'AnalysisException: Failed to merge fields \'amount\': DoubleType vs StringType.\n🛡️ Schema ENFORCEMENT blocked the write. The table is unchanged.'})],
+ newcol:['df.write.format("delta").mode("append")\n  .option("mergeSchema", "true")   # ← only if ticked\n  .saveAsTable("silver.payments_delta")',t=>$('mergeSchema').checked?{rows:[...t.rows.map(r=>({...r,channel:r.channel??null})),{txn_id:'T1011',amount:320,status:'SUCCESS',channel:'UPI',_n:1}],cols:t.cols.includes('channel')?t.cols:[...t.cols,'channel'],m:'Schema EVOLVED: +column channel; old rows = null'}:{err:'AnalysisException: A schema mismatch detected… extra column "channel".\n🛡️ Enforcement blocked it. Tick mergeSchema to allow schema EVOLUTION.'}]};
+function deltaUI(){const cur=vers[vers.length-1];$('dlog').innerHTML=vers.map(x=>`<span class="lf ${x.v===viewV?'on':''}" data-v="${x.v}">${String(x.v).padStart(20,'0').slice(-8)}.json</span>`).join('');
+ $('dlog').querySelectorAll('.lf').forEach(b=>b.onclick=()=>{viewV=+b.dataset.v;deltaUI();if(viewV<cur.v)mark('travel')});
+ const t=vers[viewV];$('viewLbl').innerHTML=viewV===cur.v?`Current version: v${viewV}`:`⏪ SELECT * FROM silver.payments_delta VERSION AS OF ${viewV}`;
+ $('restore').style.display=viewV<cur.v?'inline-block':'none';$('restore').textContent=`↩ RESTORE TABLE TO VERSION AS OF ${viewV}`;
+ $('deltaT').innerHTML=tbl(t.cols,t.rows,r=>viewV===cur.v?(r._n?'new':r._c?'chg':''):'');
+ $('hist').innerHTML=tbl(['version','operation','operationMetrics'],[...vers].reverse().map(x=>({version:x.v,operation:x.op,operationMetrics:x.metrics})))}
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{const k=b.dataset.op,cur=vers[vers.length-1];$('opCode').textContent=OPS[k][0];const res=OPS[k][1]({...cur,rows:cur.rows.map(r=>{const{_c,_n,...x}=r;return x})});
+ if(res.err){$('opOut').innerHTML=`<div class="out bad">${esc(res.err)}</div>`;dseen.add(k);if(k==='newcol')dseen.add('enf');return}
+ vers.push({v:cur.v+1,op:{update:'UPDATE',delete:'DELETE',merge:'MERGE',newcol:'WRITE (mergeSchema)'}[k],rows:res.rows,cols:res.cols||cur.cols,files:cur.files+1,metrics:res.m});viewV=cur.v+1;
+ $('opOut').innerHTML=`<div class="out ok">✅ Committed v${viewV}: ${res.m}.\nNew Parquet file written + ${String(viewV).padStart(20,'0').slice(-8)}.json added to _delta_log. Old files kept → time travel works.</div>`;dseen.add(k);deltaUI();if(dseen.size>=4)mark('delta')});
+$('restore').onclick=()=>{const cur=vers[vers.length-1],t=vers[viewV];vers.push({v:cur.v+1,op:'RESTORE',rows:t.rows.map(r=>{const{_c,_n,...x}=r;return x}),cols:t.cols,files:cur.files,metrics:`restored to v${t.v}`});viewV=cur.v+1;$('opOut').innerHTML=`<div class="out ok">↩ Restored. Note that RESTORE is itself a new commit (v${viewV}), so history is never rewritten.</div>`;deltaUI();mark('travel')};
+deltaUI();
+async function crash(delta){const o=delta?'crashDOut':'crashPOut';let h='';for(let i=1;i<=4;i++){if(i===3){h+=`<div style="color:var(--bad);font-weight:800">💥 CLUSTER CRASHED</div>`;$(o).innerHTML=h;break}h+=`<div>📄 part-0000${i}.parquet written</div>`;$(o).innerHTML=h;await sleep(500)}await sleep(400);
+ $(o).innerHTML=h+(delta?`<div class="out ok">✅ The commit JSON was never written, so readers still see the <b>previous version</b>. The 2 orphan files are invisible (and VACUUM removes them later). <b>Atomic: all or nothing.</b></div>`:`<div class="out bad">❌ Readers now see <b>2 of 4 files</b>: half a day of payments. Dashboards show wrong revenue, and nobody knows the data is partial.</div>`);
+ if(delta)dseen.add('cd');else dseen.add('cp');if(dseen.has('cd')&&dseen.has('cp'))mark('acid')}
+$('crashP').onclick=()=>crash(false);$('crashD').onclick=()=>crash(true);
+
+/* ===== 7 SILVER ===== */
+let sn=0;const SC=['#a0522d','#1f5fbf','#7a3fc4','#c2410c','#0f8a7a','#2b6cb0','#b7791f','#0b2545'];
+$('silPipe').innerHTML=STEPS.map((s,i)=>`${i?'<span class="arr">→</span>':''}<div class="st" id="ss${i}" style="background:${SC[i]}">${s[0]}<small>${s[1]}</small></div>`).join('');
+function silver(){const{rows,rej,note}=runSilver(sn);STEPS.forEach((_,i)=>$('ss'+i).classList.toggle('on',i<sn));
+ const cols=['txn_id','customer_id','merchant_id','amount','currency','status','bank_code'];if(sn>=5)cols.splice(1,2,'customer','merchant');if(sn>=6)cols.push('bank_msg');if(sn>=7)cols.push('duration_s');
+ $('silT').innerHTML=tbl(cols,rows,r=>r._chg?'chg':'');$('silCount').textContent=`${rows.length} rows · 🟨 = changed by this step`;
+ $('rejT').innerHTML=rej.length?tbl(['txn_id','amount','reason'],rej,r=>r._step===sn-1?'chg':''):'<div style="padding:10px;color:var(--mut)">empty</div>';
+ $('silCode').textContent=sn?'# Step '+sn+': '+STEPS[sn-1][0]+'\n'+STEPS[sn-1][2]:'# Bronze input: 10 raw rows. Press "Apply next step".';
+ $('silNote').innerHTML=sn?`<div class="out ${sn===STEPS.length?'ok':'info'}">💡 ${note}${sn===STEPS.length?`\n🏁 Silver done: ${rows.length} trusted rows, ${rej.length} rejected with reasons. Nothing lost silently.`:''}</div>`:'';
+ $('silNext').disabled=sn>=STEPS.length;if(sn===STEPS.length)mark('silver')}
+$('silNext').onclick=()=>{sn++;silver()};$('silReset').onclick=()=>{sn=0;silver()};silver();
+
+/* ===== 8 DATA QUALITY ===== */
+const DIMC={Completeness:'#1f5fbf',Accuracy:'#7a3fc4',Uniqueness:'#0f8a7a',Validity:'#b7791f',Consistency:'#c2185b'};
+const RULES=[['Valid transaction ID','Completeness',(r)=>/^T\d{4}$/.test(r.txn_id),"txn_id RLIKE '^T[0-9]{4}$'"],
+ ['Positive amount','Accuracy',r=>Number(r.amount)>0,'amount > 0'],
+ ['Supported currency','Validity',r=>['INR','USD','EUR'].includes(r.currency),"currency IN ('INR','USD','EUR')"],
+ ['Valid customer & merchant','Consistency',r=>!!CUST[r.customer_id]&&!!MER[r.merchant_id],'exists in customers / merchants'],
+ ['Valid transaction status','Validity',r=>['SUCCESS','FAILED','PENDING','REFUNDED'].includes(r.status.trim().toUpperCase()),"upper(trim(status)) IN (…)"],
+ ['No duplicate transaction','Uniqueness',(r,i)=>!RAW.some((x,j)=>j<i&&x.txn_id&&x.txn_id===r.txn_id),'row_number() over (txn_id) = 1'],
+ ['Bank-response code present','Completeness',r=>!!r.bank_code,'bank_code IS NOT NULL']];
+const ron=new Set(RULES.map((_,i)=>i));
+function dq(){const th=+$('th').value;$('thV').textContent=th+'%';
+ const res=RAW.map((r,i)=>({r,fails:RULES.map((R,k)=>ron.has(k)&&!R[2](r,i)?R[0]:null).filter(Boolean)}));
+ $('rules').innerHTML=RULES.map((R,k)=>{const p=RAW.filter((r,i)=>R[2](r,i)).length/RAW.length*100;return `<div class="rule"><label style="flex:1"><input type="checkbox" data-k="${k}" ${ron.has(k)?'checked':''}> <span class="dim" style="background:${DIMC[R[1]]}">${R[1]}</span> ${R[0]}<br><code style="font-size:12px;color:var(--mut)">${esc(R[3])}</code></label><div class="pb"><i style="width:${p}%;background:${p===100?'var(--ok)':'var(--or)'}"></i></div><b style="width:44px;text-align:right">${Math.round(p)}%</b></div>`}).join('');
+ $('rules').querySelectorAll('input').forEach(c=>c.onchange=()=>{c.checked?ron.add(+c.dataset.k):ron.delete(+c.dataset.k);dq()});
+ const pass=res.filter(x=>!x.fails.length).length,rate=Math.round(pass/RAW.length*100);
+ $('dqKpi').innerHTML=`<div><b>${RAW.length}</b>rows checked</div><div><b style="color:var(--ok)">${pass}</b>passed</div><div><b style="color:var(--bad)">${RAW.length-pass}</b>quarantined</div><div><b style="color:${rate>=th?'var(--ok)':'var(--bad)'}">${rate}%</b>pass rate</div>`;
+ $('dims').innerHTML=Object.keys(DIMC).map(d=>{const rs=RULES.map((R,k)=>[R,k]).filter(([R,k])=>R[1]===d&&ron.has(k));if(!rs.length)return `<div class="rule"><span><span class="dim" style="background:${DIMC[d]}">${d}</span> <i style="color:var(--mut)">no active rule (blind spot!)</i></span></div>`;const p=Math.round(RAW.filter((r,i)=>rs.every(([R])=>R[2](r,i))).length/RAW.length*100);return `<div class="rule"><span><span class="dim" style="background:${DIMC[d]}">${d}</span></span><div class="pb" style="width:200px"><i style="width:${p}%;background:${DIMC[d]}"></i></div><b>${p}%</b></div>`}).join('');
+ $('quar').innerHTML=tbl(['txn_id','amount','currency','status','failed_rules'],res.filter(x=>x.fails.length).map(x=>({...x.r,failed_rules:x.fails.join('; ')})));
+ $('gate').innerHTML=rate>=th?`<div class="out ok">✅ ${rate}% ≥ ${th}%: <b>publish</b> ${pass} good rows to Silver, and send ${RAW.length-pass} rows to quarantine for the data team.</div>`:`<div class="out bad">🛑 ${rate}% &lt; ${th}%: <b>pipeline HALTED</b>. Nothing is published, and an alert goes to the on-call engineer. (A sudden quality drop usually means a broken upstream feed.)</div>`;
+ if(ron.size===RULES.length&&res.some(x=>x.fails.length))mark('dq')}
+$('th').oninput=dq;dq();
+
+/* ===== OUTCOMES ===== */
+function outs(){const O=[['🖥️','Working Databricks environment: architecture, compute, Spark, DataFrames & SQL',['arch','quiz','spark','lazy','df'],'Tabs ①②③'],
+ ['🏠','You can explain the lakehouse, the medallion layers, and batch vs streaming',['lake','medal','stream'],'Tab ④'],
+ ['🥉','Auditable raw-data layer: explicit schema, bad records kept, audit columns, incremental',['bronze','auto'],'Tab ⑤'],
+ ['Δ','Reliable & recoverable Delta tables: ACID, MERGE, history, time travel, enforcement',['delta','travel','acid'],'Tab ⑥'],
+ ['🥈','Clean, validated and enriched Silver tables',['silver'],'Tab ⑦'],
+ ['✅','Data-quality report and rejected-record workflow',['dq'],'Tab ⑧']];
+ $('outs').innerHTML=O.map(([ic,t,need,where])=>{const ok=need.every(k=>done[k]);return `<div class="outc ${ok?'ok':''}"><span class="ic">${ok?'✅':ic}</span><span><b>${t}</b><br><small style="color:var(--mut)">${ok?'Proven!':'Complete: '+where+' ('+need.filter(k=>done[k]).length+'/'+need.length+' done)'}</small></span></div>`}).join('')}
+outs();
+</script>
+</body>
+</html>

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 3 Production Lab</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1b2333;--mut:#5d6778;--line:#dde2ea;--navy:#0b2545;--blue:#1f5fbf;--teal:#0f8a7a;--pur:#7a3fc4;--or:#d9480f;--ok:#1a8a4a;--bad:#c2410c;--gold:#b7791f;--pbi:#c99a06}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{color:#fff;padding:16px 26px;background:linear-gradient(90deg,#0b2545,#0f8a7a 60%,#c99a06 140%)}
+header h1{margin:0;font-size:31px}header p{margin:2px 0 0;opacity:.88}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:2px solid var(--line);background:#fff;border-radius:30px;padding:8px 13px;font-size:15px;cursor:pointer}
+nav button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+main{max-width:1600px;margin:0 auto;padding:18px}
+.tab{display:none}.tab.on{display:block}
+h2{font-size:28px;margin:0 0 4px}h3{margin:4px 0 6px;font-size:20px}
+.mod{display:inline-block;background:#dff3ef;color:var(--teal);font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.def{background:#eef4ff;border-left:6px solid var(--blue);border-radius:10px;padding:10px 14px;font-size:17px;margin-bottom:12px}
+.ana{background:#fff7e6;border-left:6px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:16px;margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wide{display:grid;grid-template-columns:420px 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:1100px){.two,.wide,.three{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{background:var(--navy);color:#fff;border:0;padding:9px 14px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:700;margin:5px 5px 0 0}
+.btn.go{background:var(--ok)}.btn.ghost{background:#e3e9f3;color:var(--navy)}.btn.red{background:var(--bad)}.btn.pur{background:var(--pur)}.btn.y{background:var(--pbi);color:#1b2333}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{background:#e8eef9;color:var(--navy);border:2px solid transparent;border-radius:20px;padding:6px 12px;font-size:15px;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff}
+label.s{display:block;font-weight:700;margin:10px 0 2px}label.s span{float:right;color:var(--or)}
+input[type=range]{width:100%}
+svg{width:100%;height:auto;display:block}
+select{font-size:15px;padding:4px 6px;border-radius:6px;border:1px solid var(--line)}
+.mono{font:13.5px/1.5 ui-monospace,Menlo,monospace;background:#0f1729;color:#e5ecff;border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow:auto}
+.out{border-radius:10px;padding:9px 12px;margin-top:8px;font-size:16px;white-space:pre-line}
+.out.ok{background:#e7f6ec;border:1px solid var(--ok)}.out.bad{background:#fdecea;border:1px solid var(--bad)}.out.warn{background:#fff4dc;border:1px solid var(--gold)}.out.info{background:#eef4ff;border:1px solid var(--blue)}
+table.t{border-collapse:collapse;width:100%;font:13.5px ui-monospace,Menlo,monospace;background:#fff}
+table.t th{background:#0b2545;color:#fff;padding:5px 7px;text-align:left;font-weight:600;position:sticky;top:0}
+table.t td{border-bottom:1px solid var(--line);padding:4px 7px}
+table.t tr.hl td{background:#fff4c2}table.t tr.bad td{background:#fdecea}table.t tr.okr td{background:#e7f6ec}
+.tw{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.bars .b{display:grid;grid-template-columns:110px 1fr 80px;gap:8px;align-items:center;margin:3px 0;font-size:14px}
+.bars .tr{height:18px;background:#eef1f5;border-radius:5px;overflow:hidden}.bars .tr i{display:block;height:100%;transition:width .5s}
+.bars .b.click{cursor:pointer}.bars .b.click:hover span{text-decoration:underline;color:var(--blue)}
+.vbars{display:flex;align-items:flex-end;gap:3px;height:120px;border-bottom:2px solid var(--line);padding-top:14px}
+.vbars div{flex:1;border-radius:3px 3px 0 0;position:relative;transition:height .5s;background:var(--blue)}
+.vbars div span{position:absolute;top:-15px;left:-4px;right:-4px;text-align:center;font-size:10px}
+.vlab{display:flex;gap:3px}.vlab span{flex:1;text-align:center;font-size:10px;color:var(--mut)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:14px}
+.kpi b{display:block;font-size:24px;color:var(--navy)}
+.pipe{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.st{border-radius:10px;padding:8px 12px;color:#fff;font-weight:700;font-size:14px;text-align:center;min-width:110px;background:#9aa6b8;transition:all .3s}
+.st small{display:block;font-weight:400;font-size:12px}.st.okk{background:var(--ok)}.st.run{background:var(--gold);transform:scale(1.05)}
+.arr{color:var(--mut);font-size:20px}
+.wh{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.clu{border:2px solid var(--teal);border-radius:10px;padding:6px;width:150px;min-height:90px;background:#f2fbf9;transition:all .3s}
+.clu.off{border-style:dashed;border-color:#c3ccd9;background:#f7f8fa;opacity:.6}
+.clu b{font-size:13px;color:var(--teal)}
+.u{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--blue);margin:1px}
+.u.q{background:var(--bad)}
+.dash{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.wg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:120px;animation:pop .4s}
+.wg.w2{grid-column:span 2}
+.wg h4{margin:0 0 4px;font-size:14px;color:var(--mut);display:flex;justify-content:space-between}
+.wg .big{font-size:30px;font-weight:800;color:var(--navy)}
+@media(max-width:1100px){.dash{grid-template-columns:1fr 1fr}}
+@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.pal{display:flex;gap:6px;flex-wrap:wrap}
+.pal button{border:2px dashed var(--teal);background:#f2fbf9;border-radius:10px;padding:6px 10px;font-size:14px;cursor:pointer}
+.pal button:disabled{border-style:solid;background:#e7f6ec;opacity:.6}
+.pbi{background:#f3f2f1;border-radius:14px;border:1px solid #ddd;overflow:hidden}
+.pbi .top{background:#1b2333;color:#f2c811;padding:7px 12px;font-weight:800;font-size:15px;display:flex;justify-content:space-between}
+.pbi .body{padding:10px}
+.crumb{font-size:14px;margin:4px 0}.crumb a{color:var(--blue);cursor:pointer;text-decoration:underline}
+.grid{border-collapse:collapse;font-size:13px}
+.grid td,.grid th{border:2px solid #fff;padding:0;text-align:center}
+.grid th{font-weight:600;padding:2px 6px;background:#f1f4f9}
+.grid td.task{text-align:left;padding:2px 8px;font-family:ui-monospace,monospace;background:#f6f8fc}
+.cellx{width:46px;height:24px;border-radius:4px;cursor:pointer}
+.s-success{background:#1a8a4a}.s-failed{background:#c2410c}.s-upstream_failed{background:#f2b8a6}.s-excluded{background:#d6dbe3}.s-kept{background:#9fd6b2}.s-running{background:#b7791f}.s-pending{background:#eef1f5}.s-retry{background:#e9a23b}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:13px}.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.step{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:10px;margin:6px 0;background:#fff;opacity:.5}
+.step.on{opacity:1;border-color:var(--blue)}.step.done{opacity:1;border-color:var(--ok);background:#f2fbf5}
+.step .n{font-size:22px;font-weight:800;color:var(--blue);min-width:30px}
+.email{background:#fff;border:1px solid var(--line);border-left:6px solid var(--bad);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:6px}
+.email.ok{border-left-color:var(--ok)}
+.cap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:1100px){.cap{grid-template-columns:1fr 1fr}}
+.cs{border:2px solid var(--line);border-radius:10px;padding:8px;background:#fff;font-size:14px;transition:all .3s}
+.cs b{display:block;font-size:15px}.cs.run{border-color:var(--gold);background:#fff7e6;transform:scale(1.03)}.cs.ok{border-color:var(--ok);background:#f2fbf5}
+.ins{background:linear-gradient(135deg,#0b2545,#1f5fbf);color:#fff;border-radius:14px;padding:14px;font-size:17px}
+.ins div{margin:5px 0}
+.outc{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;background:#fff;font-size:17px}
+.outc.ok{border-color:var(--ok);background:#f2fbf5}.outc .ic{font-size:26px}
+.prog{height:8px;background:#e6ecf3;border-radius:5px;overflow:hidden;margin:4px 20px 0}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--pbi));transition:width .5s}
+.disc{font-size:13px;color:var(--mut);margin-top:12px}
+.toggle{display:flex;gap:8px;align-items:center;font-weight:700;margin:5px 0;font-size:16px}.toggle input{transform:scale(1.3)}
+.opt{border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:5px 0;cursor:pointer;background:#fff;font-size:15px}
+.opt:hover{border-color:var(--blue)}.opt.ok{border-color:var(--ok);background:#f2fbf5}.opt.no{border-color:var(--bad);background:#fdecea}
+</style>
+</head>
+<body>
+<header><h1>🚀 Day 3 · BI Analytics, Orchestration & Production</h1><p>Azure Databricks · PayFlow goes live: <b>SQL dashboards, Power BI, scheduled workflows, monitoring, recovery & cost</b>, then the capstone</p></header>
+<nav id="nav">
+  <button data-t="t1" class="on">① SQL warehouses & queries</button>
+  <button data-t="t2">② Dashboard & alerts</button>
+  <button data-t="t3">③ Power BI</button>
+  <button data-t="t4">④ Lakeflow Jobs</button>
+  <button data-t="t5">⑤ Monitor · recover · cost</button>
+  <button data-t="t6">🏆 Capstone</button>
+  <button data-t="t7">🎯 Outcomes</button>
+</nav>
+<div class="prog"><i id="progBar" style="width:0"></i></div>
+<main>
+
+<!-- 1 SQL WAREHOUSE -->
+<section class="tab on" id="t1">
+  <span class="mod">MODULE 1 · Databricks SQL: warehouses · query editor · views & materialized views · parameters</span>
+  <h2>① SQL warehouses: the compute that serves every dashboard and BI query</h2>
+  <div class="def">📖 A <b>SQL warehouse</b> is compute tuned for SQL. <b>Size</b> (T-shirt: 2X-Small → Large) decides how fast <i>one</i> query runs. <b>Scaling</b> (min/max clusters) decides how many people can query <i>at the same time</i>. <b>Serverless</b> starts in seconds and stops when idle.</div>
+  <div class="ana">🏪 Analogy: a supermarket. Size = how fast each cashier scans. Clusters = how many checkout lanes are open. At the 9 AM rush, you need more lanes, not a faster cashier.</div>
+  <div class="two">
+    <div class="card">
+      <label class="s">Type</label><div class="chips" id="whType"></div>
+      <label class="s">Size</label><div class="chips" id="whSize"></div>
+      <label class="s">Max clusters (auto-scaling) <span id="mxV"></span></label><input type="range" id="mx" min="1" max="5" value="1">
+      <label class="s">Concurrent dashboard users <span id="usV"></span></label><input type="range" id="us" min="1" max="60" value="8">
+      <button class="btn go" id="rush">▶ Simulate the 9 AM rush (60 users)</button>
+    </div>
+    <div class="card"><div class="wh" id="whViz"></div><div class="kpi" id="whKpi" style="margin-top:10px"></div><div id="whOut"></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><h3>🪞 View vs ⚡ Materialized view</h3>
+      <div class="mono" style="font-size:12.5px">CREATE VIEW gold.v_bank_perf AS SELECT … ;               -- stored QUERY
+CREATE MATERIALIZED VIEW gold.mv_bank_perf
+  SCHEDULE EVERY 1 HOUR AS SELECT … ;                     -- stored RESULT</div>
+      <button class="btn" id="runV">▶ Dashboard opens 10× on the VIEW</button><button class="btn pur" id="runMV">▶ 10× on the MATERIALIZED VIEW</button>
+      <div class="bars" id="vmvBars" style="margin-top:8px"></div><div id="vmvOut"></div></div>
+    <div class="card"><h3>🎛️ Query editor with parameters</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:15px">:bank <select id="pBank"></select> :day <select id="pDay"></select></div>
+      <div class="mono" id="pSql" style="font-size:12.5px;margin-top:6px"></div><div class="tw" id="pRes" style="margin-top:6px"></div><div id="pOut"></div></div>
+  </div>
+</section>
+
+<!-- 2 DASHBOARD -->
+<section class="tab" id="t2">
+  <span class="mod">MODULE 1 · Dashboards · alerts · sharing</span>
+  <h2>② Build the Payment-Operations dashboard</h2>
+  <div class="def">📖 An AI/BI dashboard = <b>datasets</b> (SQL queries) + <b>widgets</b> (visuals) + <b>global filters</b> that slice every widget at once. Click the widgets in the palette to add them, then change the filters and watch every widget update.</div>
+  <div class="card"><b>🧩 Widget palette</b> <button class="btn ghost" id="addAll" style="padding:4px 10px;font-size:13px">add all</button><div class="pal" id="pal"></div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:15px;align-items:center"><b>🔎 Global filters:</b> day <select id="fDay"></select> bank <select id="fBank"></select> <span id="fInfo" style="color:var(--mut)"></span></div>
+    <div class="dash" id="dash"></div><div id="dashEmpty" class="out info">👆 Add widgets from the palette.</div></div>
+  <div class="two">
+    <div class="card"><h3>🔔 SQL alert: bank failure rate too high</h3>
+      <div class="mono" id="alSql" style="font-size:12.5px"></div>
+      <label class="s">Trigger when failure_rate &gt; <span id="alV"></span></label><input type="range" id="alT" min="5" max="30" value="15">
+      <button class="btn go" id="alRun">▶ Evaluate alert (scheduled every 15 min)</button><div id="alOut"></div></div>
+    <div class="card"><h3>📤 Sharing analytics results</h3><div class="chips" id="share"></div><div id="shareOut"></div></div>
+  </div>
+</section>
+
+<!-- 3 POWER BI -->
+<section class="tab" id="t3">
+  <span class="mod">MODULE 2 · Power BI integration</span>
+  <h2>③ Power BI on top of the Gold layer</h2>
+  <div class="def">📖 Power BI connects to a <b>Databricks SQL warehouse</b> (Server hostname + HTTP path, sign in with Entra ID). The key choice is <b>Import</b> (copy the data into Power BI: very fast, but only as fresh as the last refresh) vs <b>DirectQuery</b> (query Databricks live on every click: always fresh, but each click costs warehouse time).</div>
+  <div class="ana">📸 Import = a photo of the data (instant to look at, but it ages). 📹 DirectQuery = a live camera (always current, but it needs the connection every time).</div>
+  <div class="two">
+    <div class="card"><h3>⚖️ Import vs DirectQuery simulator</h3>
+      <div class="chips" id="pbMode"></div>
+      <div class="kpi" id="pbKpi"></div>
+      <button class="btn" id="pbNew">💳 +500 payments land in Gold</button><button class="btn y" id="pbRefresh">🔄 Refresh dataset</button><button class="btn ghost" id="pbClick">🖱️ Click a slicer</button>
+      <div id="pbOut"></div></div>
+    <div class="card"><h3>🧠 Semantic model (star + DAX measures)</h3><svg id="sem" viewBox="0 0 520 240"></svg>
+      <div class="mono" style="font-size:12.5px">Total Value   = CALCULATE(SUM(fact_transactions[amount]), fact_transactions[status] = "SUCCESS")
+Success Rate  = DIVIDE(CALCULATE(COUNTROWS(fact_transactions), fact_transactions[status]="SUCCESS"),
+                       COUNTROWS(fact_transactions))
+P95 Time (s)  = PERCENTILEX.INC(fact_transactions, fact_transactions[duration_s], 0.95)</div></div>
+  </div>
+  <div class="two">
+    <div class="pbi"><div class="top"><span>📊 PayFlow · Payment Performance</span><span id="pbiMode"></span></div><div class="body">
+      <div style="font-size:14px">Slicer · day: <select id="pbiDay"></select></div>
+      <div class="crumb" id="crumb"></div>
+      <div class="kpi" id="pbiCards" style="grid-template-columns:repeat(3,1fr);margin:6px 0"></div>
+      <div class="bars" id="pbiBars"></div><div style="font-size:13px;color:var(--mut)">👆 Click a bar to drill down: bank → merchant → day</div></div></div>
+    <div>
+      <div class="card"><h3>🧮 Validate totals against Databricks SQL</h3>
+        <div class="toggle"><input type="checkbox" id="dupBug"> Simulate a bad model: dim_bank has a duplicate row for SBI</div>
+        <button class="btn go" id="valBtn">▶ Reconcile Power BI vs SQL</button><div id="valOut"></div></div>
+      <div class="card"><h3>🔐 Security propagation</h3>
+        <div class="chips" id="secAuth"></div><div class="chips" id="secUser"></div><div id="secOut"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 JOBS -->
+<section class="tab" id="t4">
+  <span class="mod">MODULE 3 · Lakeflow Jobs orchestration</span>
+  <h2>④ Lakeflow Jobs: the nightly end-to-end workflow</h2>
+  <div class="def">📖 A <b>job</b> is a graph of <b>tasks</b> (notebooks, pipelines, SQL, dashboard refresh) with <b>dependencies</b>, <b>parameters</b>, a <b>schedule or trigger</b>, <b>retries</b>, <b>notifications</b> and <b>conditions</b> (If/else, Run if). When something fails, <b>Repair run</b> reruns only the failed tasks and everything downstream of them.</div>
+  <div class="card"><svg id="dag" viewBox="0 0 1000 230"></svg>
+    <div class="legend"><span><i class="s-success"></i>succeeded</span><span><i class="s-retry"></i>retried</span><span><i class="s-failed"></i>failed</span><span><i class="s-upstream_failed"></i>upstream failed</span><span><i class="s-excluded"></i>excluded (condition)</span><span><i class="s-kept"></i>kept (repair)</span></div></div>
+  <div class="two">
+    <div class="card"><h3>⚙️ Job settings</h3>
+      <label class="s">Trigger</label><div class="chips" id="trig"></div><div class="mono" id="trigOut" style="font-size:12.5px"></div>
+      <label class="s">Retries per task <span id="rtV"></span></label><input type="range" id="rt" min="0" max="3" value="0">
+      <div class="toggle"><input type="checkbox" id="nFail" checked> 📧 Email payflow-oncall on failure</div>
+      <div class="toggle"><input type="checkbox" id="nOk"> 💬 Teams/Slack message on success</div>
+      <label class="s">💉 Inject a failure into the next run</label><select id="inj" style="width:100%"><option value="none">None (happy path)</option><option value="transient">build_silver: transient (spot VM lost) 🌩️</option><option value="permanent">build_gold: permanent bug (column 'amt' not found) 🐞</option><option value="dq">run_quality_checks: pass rate only 82% 📉</option></select>
+      <div class="mono" style="font-size:12.5px;margin-top:8px">job parameters: run_date = {{job.start_time.iso_date}}
+dq_passed?  : {{tasks.run_quality_checks.values.pass_rate}} >= 95
+send_notification run_if: ALL_DONE</div></div>
+    <div class="card"><h3>▶ Runs</h3>
+      <button class="btn go" id="jobRun">▶ Run now</button><button class="btn pur" id="repair" disabled>🛠️ Repair run</button><button class="btn ghost" id="fix" disabled>🔧 Deploy code fix</button>
+      <div id="jobOut"></div><div id="notes"></div>
+      <b style="display:block;margin-top:8px">📅 Run history (click a cell for its log)</b><div style="overflow:auto"><table class="grid" id="hist"></table></div><div id="cellLog"></div></div>
+  </div>
+</section>
+
+<!-- 5 MONITOR -->
+<section class="tab" id="t5">
+  <span class="mod">MODULE 4 · Monitoring, recovery and cost control</span>
+  <h2>⑤ The 2 AM incident drill, then the cost bill</h2>
+  <div class="def">📖 Production means things <b>will</b> fail. You need fast detection (notifications, monitoring), fast diagnosis (run history, event logs), safe recovery (repair, then validate the data) and <b>cost control</b> (right compute, auto-termination, tags and budgets).</div>
+  <div class="card"><h3>🚨 Incident drill: follow the 5 steps</h3><div id="drill"></div><div id="check"></div></div>
+  <div class="two">
+    <div class="card"><h3>📉 Data-quality monitoring (14 days)</h3><div class="vbars" id="dqTrend" style="height:130px"></div><div class="vlab" id="dqLab"></div><div id="dqOut"></div></div>
+    <div class="card"><h3>🔥 Expensive queries (system.query.history)</h3><div id="qh"></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><h3>🖥️ Compute utilization: classic vs serverless</h3><div class="chips" id="cmpType"></div>
+      <label class="s">Auto-termination <span id="atV"></span></label><input type="range" id="at" min="10" max="130" step="10" value="130">
+      <svg id="util" viewBox="0 0 600 170"></svg><div class="kpi" id="cmpKpi" style="grid-template-columns:repeat(3,1fr)"></div><div id="cmpOut"></div></div>
+    <div class="card"><h3>🏷️ Cost tags & 💰 budgets</h3>
+      <div class="toggle"><input type="checkbox" id="tags"> Apply tags to all PayFlow compute: team=payments · env=prod · project=payflow</div>
+      <div class="mono" style="font-size:12.5px">SELECT custom_tags['team'] AS team, SUM(usage_quantity * price) AS cost
+FROM system.billing.usage JOIN system.billing.list_prices USING (sku_name)
+WHERE usage_date >= date_trunc('month', current_date) GROUP BY 1;</div>
+      <div class="bars" id="tagBars" style="margin-top:6px"></div>
+      <label class="s">Monthly budget for team=payments <span id="bgV"></span></label><input type="range" id="bg" min="1000" max="6000" step="250" value="3000">
+      <div id="bgOut"></div></div>
+  </div>
+</section>
+
+<!-- 6 CAPSTONE -->
+<section class="tab" id="t6">
+  <h2>🏆 Final capstone: Payment Analytics Platform</h2>
+  <div class="def">📖 Everything from all 3 days, run end to end on PayFlow's new batch. Each step proves one capability, and the success criteria tick themselves as it runs.</div>
+  <button class="btn go" id="capRun" style="font-size:18px">▶ Run the capstone end to end</button>
+  <div class="cap" id="cap" style="margin-top:10px"></div>
+  <div class="two" style="margin-top:12px">
+    <div class="card"><h3>✅ Success criteria</h3><div class="tw" id="crit"></div></div>
+    <div><div class="ins" id="ins"><b style="font-size:20px">💡 Business insights</b><div style="opacity:.8">Run the capstone to generate the executive summary…</div></div></div>
+  </div>
+</section>
+
+<!-- 7 OUTCOMES -->
+<section class="tab" id="t7">
+  <h2>🎯 Day 3 outcomes: they tick themselves as you explore</h2>
+  <div id="outs"></div>
+  <div class="card" style="margin-top:12px"><b>🗺️ The complete platform you built in 3 days</b>
+    <div class="pipe"><div class="st okk">📂 ADLS<small>raw</small></div><span class="arr">→</span><div class="st okk">🥉 Bronze</div><span class="arr">→</span><div class="st okk">🥈 Silver<small>+ quarantine</small></div><span class="arr">→</span><div class="st okk">🥇 Gold star</div><span class="arr">→</span><div class="st okk">📊 SQL dashboard</div><span class="arr">→</span><div class="st okk" style="background:#c99a06">📈 Power BI</div></div>
+    <div class="pipe"><div class="st okk" style="background:var(--pur)">🔁 Lakeflow Pipelines</div><div class="st okk" style="background:var(--pur)">⏰ Lakeflow Jobs</div><div class="st okk" style="background:var(--navy)">🔐 Unity Catalog</div><div class="st okk" style="background:var(--teal)">🩺 Monitoring & cost</div></div></div>
+  <div class="disc">Teaching simulation: the data is the same seeded PayFlow sample as Day 2, and costs, timings and logs are illustrative. No real workspace is used. SQL/DAX snippets reflect real syntax.</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NS='http://www.w3.org/2000/svg';function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.appendChild(e);return e}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));window.scrollTo(0,0)});
+const done={};const ALLK=['wh','mv','param','dash','alert','share','pbmode','drill','valid','sec','job','retry','repairk','cond','incident','cost','capstone'];
+function mark(k){if(done[k])return;done[k]=true;$('progBar').style.width=(ALLK.filter(x=>done[x]).length/ALLK.length*100)+'%';outs()}
+function chipRow(id,items,cb,init){$(id).innerHTML=items.map((t,i)=>`<button class="chip" data-i="${i}">${esc(t)}</button>`).join('');const set=i=>[...$(id).children].forEach((x,k)=>x.classList.toggle('on',k===i));[...$(id).children].forEach(b=>b.onclick=()=>{set(+b.dataset.i);cb(+b.dataset.i)});if(init!=null){set(init);cb(init)}}
+function tbl(cols,rows,cls){return `<table class="t"><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${rows.map((r,i)=>`<tr class="${cls?cls(r,i):''}">${cols.map(c=>`<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`}
+function bars(rows,lab,val,fmt,col,click){const mx=Math.max(...rows.map(r=>r[val]))||1;return rows.map((r,i)=>`<div class="b ${click?'click':''}" data-i="${i}"><span>${esc(r[lab])}</span><div class="tr"><i style="width:${r[val]/mx*100}%;background:${typeof col==='function'?col(r):col||'var(--blue)'}"></i></div><b>${fmt?fmt(r[val]):r[val]}</b></div>`).join('')}
+function vbars(vals,labs,col){const mx=Math.max(...vals)||1;return[`<div class="vbars">${vals.map((v,i)=>`<div style="height:${v/mx*100}%;background:${typeof col==='function'?col(v,i):col||'var(--blue)'}"><span>${v}</span></div>`).join('')}</div>`,`<div class="vlab">${labs.map(l=>`<span>${l}</span>`).join('')}</div>`]}
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');const pct=n=>(isFinite(n)?n:0).toFixed(1)+'%';
+const group=(rows,k)=>rows.reduce((m,r)=>{const key=typeof k==='function'?k(r):r[k];(m[key]=m[key]||[]).push(r);return m},{});
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+
+/* ===== SAME SEEDED PAYFLOW DATA AS DAY 2 (numbers reconcile across days) ===== */
+let seed=20261124;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const pick=a=>a[Math.floor(rnd()*a.length)];
+const BANK={B1:['HDFC',.05],B2:['ICICI',.09],B3:['SBI',.24],B4:['Axis',.12]};
+const MERCH={M01:'BookMart',M02:'QuickFood',M03:'TravelGo',M04:'PharmaPlus'};
+const CUST={C01:['Asha','Delhi','North','98100 11111'],C02:['Ravi','Mumbai','West','98200 22222'],C03:['Meera','Pune','West','98300 33333'],C04:['John','Bengaluru','South','98400 44444'],C05:['Lina','Chennai','South','98500 55555'],C06:['Arjun','Lucknow','North','98600 66666']};
+const METH=['UPI','UPI','UPI','UPI','Card','Card','NetBanking','Wallet'];const HRS=[8,9,10,11,11,12,12,13,13,13,14,15,16,17,18,19,19,20,20,21,22];
+const TX=[...Array(80)].map((_,i)=>{const b=pick(Object.keys(BANK)),day=20+Math.floor(i/20),h=pick(HRS),st=rnd()<BANK[b][1]?'FAILED':'SUCCESS';let d=+(1+rnd()*2.6+(b==='B3'?0.9:0)).toFixed(1);if(rnd()<.07)d=+(7+rnd()*12).toFixed(1);
+ return{txn_id:'T'+(2001+i),customer_id:pick(Object.keys(CUST)),merchant_id:pick(Object.keys(MERCH)),bank_id:b,bank:BANK[b][0],merchant:'',method:pick(METH),day:'2026-11-'+day,hour:h,amount:Math.round(100+rnd()**2*4900),status:st,duration_s:d,refunded:st==='SUCCESS'&&rnd()<.09}});
+TX.forEach(t=>t.merchant=MERCH[t.merchant_id]);
+const pctl=(arr,p)=>{if(!arr.length)return 0;const s=[...arr].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.ceil(p/100*s.length)-1)]};
+const DAYS=[...new Set(TX.map(t=>t.day))],BANKS=Object.values(BANK).map(b=>b[0]);
+const KPI=rows=>{const s=rows.filter(r=>r.status==='SUCCESS');return{value:sum(s,r=>r.amount),volume:rows.length,succ:s.length/rows.length*100,fail:100-s.length/rows.length*100,refund:s.filter(r=>r.refunded).length/s.length*100,p95:pctl(rows.map(r=>r.duration_s),95)}};
+
+/* ===== 1 WAREHOUSE ===== */
+const WT=[['⚡ Serverless',8,0.70],['Pro',240,0.55],['Classic',300,0.22]],WS=[['2X-Small',4,6],['Small',12,3],['Medium',24,1.8],['Large',40,1.1]];let wt=0,ws=1;
+function wh(){const mx=+$('mx').value,us=+$('us').value;$('mxV').textContent=mx;$('usV').textContent=us;const cap=10,need=Math.ceil(us/cap),cl=Math.min(need,mx),q=Math.max(0,us-cl*cap);
+ $('whViz').innerHTML=[...Array(5)].map((_,i)=>{const on=i<cl,n=on?Math.min(cap,us-i*cap):0;return `<div class="clu ${i<mx?(on?'':'off'):'off'}" style="${i>=mx?'display:none':''}"><b>Cluster ${i+1} ${on?'🟢':'💤'}</b><br>${'<span class="u"></span>'.repeat(Math.max(0,n))}</div>`}).join('')+(q?`<div class="clu" style="border-color:var(--bad);background:#fdecea"><b style="color:var(--bad)">⏳ Queue</b><br>${'<span class="u q"></span>'.repeat(q)}</div>`:'');
+ const lat=+(WS[ws][2]*(1+q/cap)).toFixed(1),cost=WS[ws][1]*cl*WT[wt][2];
+ $('whKpi').innerHTML=`<div><b>${cl}</b>clusters running</div><div><b style="color:${q?'var(--bad)':'var(--ok)'}">${q}</b>queries queued</div><div><b>${lat}s</b>avg dashboard load</div><div><b>$${cost.toFixed(1)}</b>/hour (illustrative)</div>`;
+ $('whOut').innerHTML=`<div class="out ${q?'bad':'ok'}">${q?`😩 ${q} users are waiting in the queue. A bigger SIZE won't fix concurrency: raise <b>max clusters</b>.`:'✅ Every user is served without queueing.'}\n🚀 Start-up: ${WT[wt][1]<60?WT[wt][1]+' s':Math.round(WT[wt][1]/60)+' min'}${wt?'. Users wait for the cold start, or you pay to keep it warm':'. Serverless can auto-stop after 5–10 min idle and still feel instant'}.</div>`;if(us>=40&&!q)mark('wh')}
+chipRow('whType',WT.map(x=>x[0]),i=>{wt=i;wh()},0);chipRow('whSize',WS.map(x=>x[0]),i=>{ws=i;wh()},1);['mx','us'].forEach(i=>$(i).oninput=wh);
+$('rush').onclick=async()=>{for(let u=8;u<=60;u+=4){$('us').value=u;wh();await sleep(120)}};
+const vm={};async function vmv(mv){const per=mv?0.2:3.4,ex=[];for(let i=0;i<10;i++){ex.push(per);vm[mv?'mv':'v']=+(sum(ex,x=>x)).toFixed(1);$('vmvBars').innerHTML=bars([{l:'VIEW',v:vm.v||0},{l:'MAT. VIEW',v:vm.mv||0}],'l','v',v=>v+' s total',r=>r.l==='VIEW'?'var(--or)':'var(--pur)');await sleep(70)}
+ $('vmvOut').innerHTML=`<div class="out info">${mv?'⚡ The MV result was precomputed, so each open is just a read. It refreshes on a schedule (or incrementally), so data can be up to 1 hour old.':'🪞 The VIEW re-runs the full aggregation over the fact table on every open: always fresh, but slow and costly when many people open the dashboard.'}${vm.v&&vm.mv?`\n🏁 MV was ${(vm.v/vm.mv).toFixed(0)}× faster. Rule: dashboards on heavy aggregates → MV; ad-hoc or freshness-critical → view.`:''}</div>`;if(vm.v&&vm.mv)mark('mv')}
+$('runV').onclick=()=>vmv(false);$('runMV').onclick=()=>vmv(true);
+$('pBank').innerHTML=BANKS.map(b=>`<option>${b}</option>`).join('');$('pDay').innerHTML=DAYS.map(d=>`<option>${d}</option>`).join('');const pseen=new Set();
+function param(){const b=$('pBank').value,d=$('pDay').value;$('pSql').textContent=`SELECT merchant, COUNT(*) AS txns,\n  ROUND(100*AVG(CASE WHEN status='FAILED' THEN 1 ELSE 0 END),1) AS fail_pct\nFROM payflow_prod.gold.fact_transactions_v\nWHERE bank = :bank          -- 👉 '${b}'\n  AND txn_date = :day       -- 👉 '${d}'\nGROUP BY merchant;`;
+ const rows=Object.entries(group(TX.filter(t=>t.bank===b&&t.day===d),'merchant')).map(([m,v])=>({merchant:m,txns:v.length,fail_pct:pct(v.filter(x=>x.status==='FAILED').length/v.length*100)}));
+ $('pRes').innerHTML=rows.length?tbl(['merchant','txns','fail_pct'],rows):'<div style="padding:10px;color:var(--mut)">0 rows</div>';
+ $('pOut').innerHTML='<div class="out info">💡 Parameters make one query reusable (and safe: values are bound, not string-concatenated, so no SQL injection). On a dashboard they become filter widgets.</div>';pseen.add(b+d);if(pseen.size>=3)mark('param')}
+['pBank','pDay'].forEach(i=>$(i).onchange=param);param();
+
+/* ===== 2 DASHBOARD ===== */
+const WG=[['💰 Total transaction value',1,r=>`<div class="big">${inr(KPI(r).value)}</div><small>successful payments</small>`,"SUM(amount) FILTER (WHERE status='SUCCESS')"],
+ ['🔢 Transaction volume',1,r=>`<div class="big">${r.length}</div><small>all attempts</small>`,'COUNT(*)'],
+ ['✅ Success / ❌ failure',1,r=>{const k=KPI(r);return `<div class="big" style="color:var(--ok)">${pct(k.succ)}</div><small style="color:var(--bad)">failure ${pct(k.fail)}</small>`},"COUNT_IF(status='SUCCESS')/COUNT(*)"],
+ ['⏱️ P95 processing time',1,r=>`<div class="big">${KPI(r).p95}s</div><small>95% of payments faster than this</small>`,'approx_percentile(duration_s, 0.95)'],
+ ['🏦 Bank-wise failure rate',2,r=>`<div class="bars">${bars(Object.entries(group(r,'bank')).map(([b,v])=>({b,v:+(v.filter(x=>x.status==='FAILED').length/v.length*100).toFixed(1)})).sort((a,c)=>c.v-a.v),'b','v',pct,x=>x.v>15?'var(--bad)':'var(--teal)')}</div>`,'GROUP BY bank'],
+ ['🏪 Merchant performance',2,r=>`<div class="bars">${bars(Object.entries(group(r.filter(x=>x.status==='SUCCESS'),'merchant')).map(([m,v])=>({m,v:sum(v,x=>x.amount)})).sort((a,c)=>c.v-a.v),'m','v',inr,'var(--pur)')}</div>`,'GROUP BY merchant'],
+ ['↩️ Refund trend',2,r=>{const g=group(r.filter(x=>x.status==='SUCCESS'),'day');const ds=DAYS.filter(d=>g[d]);const[a,b]=vbars(ds.map(d=>g[d].filter(x=>x.refunded).length),ds.map(d=>d.slice(5)),'var(--gold)');return a+b},'refunds per day'],
+ ['🕐 Hourly pattern',2,r=>{const g=group(r,'hour');const hs=[...Array(15)].map((_,k)=>k+8);const[a,b]=vbars(hs.map(h=>(g[h]||[]).length),hs,'var(--blue)');return a+b},'GROUP BY HOUR(txn_ts)']];
+const added=[];
+function pal(){$('pal').innerHTML=WG.map((w,i)=>`<button data-i="${i}" ${added.includes(i)?'disabled':''}>${w[0]}</button>`).join('');$('pal').querySelectorAll('button').forEach(b=>b.onclick=()=>{added.push(+b.dataset.i);pal();dash()})}
+$('fDay').innerHTML='<option value="">All days</option>'+DAYS.map(d=>`<option>${d}</option>`).join('');$('fBank').innerHTML='<option value="">All banks</option>'+BANKS.map(b=>`<option>${b}</option>`).join('');
+function dash(){const d=$('fDay').value,b=$('fBank').value;const r=TX.filter(t=>(!d||t.day===d)&&(!b||t.bank===b));$('fInfo').textContent=`→ ${r.length} rows feed every widget`;
+ $('dashEmpty').style.display=added.length?'none':'block';$('dash').innerHTML=added.map(i=>`<div class="wg ${WG[i][1]===2?'w2':''}"><h4><span>${WG[i][0]}</span><code style="font-size:10px">${esc(WG[i][3])}</code></h4>${r.length?WG[i][2](r):'no data'}</div>`).join('');if(added.length===8&&(d||b))mark('dash')}
+['fDay','fBank'].forEach(i=>$(i).onchange=dash);$('addAll').onclick=()=>{WG.forEach((_,i)=>{if(!added.includes(i))added.push(i)});pal();dash()};pal();dash();
+function alSql(){$('alV').textContent=$('alT').value+'%';$('alSql').textContent=`SELECT bank, 100*AVG(CASE WHEN status='FAILED' THEN 1 ELSE 0 END) AS failure_rate\nFROM gold.fact_transactions_v\nWHERE txn_ts >= now() - INTERVAL 1 HOUR\nGROUP BY bank;\n-- Alert condition: MAX(failure_rate) > ${$('alT').value}\n-- Notify: payflow-oncall@…, Teams channel #payments-ops`}
+$('alT').oninput=alSql;alSql();
+$('alRun').onclick=()=>{const t=+$('alT').value;const rates=Object.entries(group(TX,'bank')).map(([b,v])=>({b,r:v.filter(x=>x.status==='FAILED').length/v.length*100}));const trig=rates.filter(x=>x.r>t);
+ $('alOut').innerHTML=`<div class="bars">${bars(rates.map(x=>({b:x.b,v:+x.r.toFixed(1)})),'b','v',pct,x=>x.v>t?'var(--bad)':'var(--ok)')}</div>`+(trig.length?`<div class="email">📧 <b>[TRIGGERED] PayFlow bank failure rate</b><br>${trig.map(x=>`${x.b}: ${pct(x.r)} &gt; ${t}%`).join('<br>')}<br><small>Sent to payflow-oncall · next check in 15 min · re-notify only when it returns to OK and triggers again</small></div>`:`<div class="out ok">✅ OK: all banks are below ${t}%. No notification.</div>`)+`<div class="out info">💡 Set the threshold too low and the team ignores alerts (alert fatigue). Set it too high and real incidents are missed. Tune it on historical data.</div>`;mark('alert')};
+const SH=[['🔗 Publish with owner credentials','Viewers see data through the publisher\'s permissions. Easy for broad audiences, but row filters for individual viewers do NOT apply.'],['👤 Publish with viewer credentials','Each viewer\'s own Unity Catalog permissions apply: row filters and masks work per person. The safest for sensitive data.'],['📧 Schedule + subscribers','PDF/snapshot emailed every morning at 8 AM to the ops leadership list.'],['🧩 Embed / share link','Embed in an internal portal or share with workspace users and groups. Avoid "Anyone with the link" for financial data.']];const shs=new Set();
+chipRow('share',SH.map(x=>x[0]),i=>{$('shareOut').innerHTML=`<div class="out info">${SH[i][1]}</div>`;shs.add(i);if(shs.size>=2)mark('share')});
+
+/* ===== 3 POWER BI ===== */
+let pbm=0,dbRows=TX.length,pbiRows=TX.length,lastRef='02:00';
+function pb(){$('pbiMode').textContent=pbm?'📹 DirectQuery':'📸 Import';const shown=pbm?dbRows:pbiRows;
+ $('pbKpi').innerHTML=`<div><b>${dbRows}</b>rows in Databricks Gold</div><div><b style="color:${shown===dbRows?'var(--ok)':'var(--bad)'}">${shown}</b>rows Power BI shows</div><div><b>${pbm?'live':lastRef}</b>${pbm?'freshness':'last refresh'}</div><div><b>${pbm?'~1.5 s':'~0.1 s'}</b>per click</div>`}
+chipRow('pbMode',['📸 Import','📹 DirectQuery'],i=>{pbm=i;pb();$('pbOut').innerHTML=`<div class="out info">${i?'📹 DirectQuery: every visual sends SQL to the warehouse. Fresh, and it handles huge data, but the warehouse must be running (use serverless) and each click waits for it.':'📸 Import: data is compressed into the Power BI model (VertiPaq). Blazing fast visuals and no warehouse needed while browsing, but it is stale between refreshes and limited by model size.'}</div>`},0);
+const pbs=new Set();$('pbNew').onclick=()=>{dbRows+=500;pb();$('pbOut').innerHTML=`<div class="out ${pbm?'ok':'warn'}">${pbm?'📹 The new rows show immediately on the next click.':'📸 Power BI still shows '+pbiRows+' rows: the photo is old. Refresh the dataset (or schedule it right after the Gold job finishes).'}</div>`;pbs.add('new'+pbm);ck()};
+$('pbRefresh').onclick=async()=>{if(pbm){$('pbOut').innerHTML='<div class="out info">DirectQuery has nothing to refresh: it is always live.</div>';return}$('pbRefresh').disabled=true;$('pbOut').innerHTML='<div class="out warn">🔄 Refreshing: querying the SQL warehouse and compressing the data…</div>';await sleep(1200);pbiRows=dbRows;lastRef='now';pb();$('pbRefresh').disabled=false;$('pbOut').innerHTML='<div class="out ok">✅ Refreshed. Tip: use <b>incremental refresh</b> (only the last N days) and trigger it from the Lakeflow Job\'s final task.</div>';pbs.add('ref');ck()};
+$('pbClick').onclick=()=>{$('pbOut').innerHTML=`<div class="out info">🖱️ ${pbm?'DirectQuery: 4 visuals → 4 SQL queries → ~1.5 s. Speed it up by pointing at a Gold aggregate/MV, adding aggregation tables or Dual mode, and keeping the warehouse warm.':'Import: answered from memory in ~0.1 s, with 0 warehouse queries.'}</div>`;pbs.add('c'+pbm);ck()};
+function ck(){if(pbs.has('new0')&&pbs.has('ref')&&[...pbs].some(x=>x.endsWith('1')))mark('pbmode')}
+(()=>{const s=$('sem');const N={f:[200,95,'fact_transactions','#b7791f'],c:[20,20,'dim_customer','#0b2545'],m:[380,20,'dim_merchant','#0b2545'],b:[20,170,'dim_bank','#0b2545'],d:[380,170,'dim_date','#0b2545']};
+ ['c','m','b','d'].forEach(k=>{el('line',{x1:N[k][0]+60,y1:N[k][1]+22,x2:N.f[0]+60,y2:N.f[1]+22,stroke:'#9aa6b8','stroke-width':2},s);el('text',{x:(N[k][0]+N.f[0])/2+60,y:(N[k][1]+N.f[1])/2+18,'font-size':12,fill:'#5d6778','text-anchor':'middle'},s,'1 ─ *')});
+ for(const k in N){el('rect',{x:N[k][0],y:N[k][1],width:120,height:44,rx:8,fill:N[k][3]},s);el('text',{x:N[k][0]+60,y:N[k][1]+27,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'#fff'},s,N[k][2])}
+ el('text',{x:260,y:232,'text-anchor':'middle','font-size':12,fill:'#5d6778'},s,'single-direction filters: dimension → fact (the Day 2 Gold star, reused as is)')})();
+$('pbiDay').innerHTML='<option value="">All</option>'+DAYS.map(d=>`<option>${d}</option>`).join('');let drill=[];
+function pbi(){const d=$('pbiDay').value;let r=TX.filter(t=>t.status==='SUCCESS'&&(!d||t.day===d));const lv=['bank','merchant','day'];drill.forEach((v,i)=>r=r.filter(t=>t[lv[i]]===v));
+ $('crumb').innerHTML=['All banks',...drill].map((c,i)=>i<drill.length?`<a data-i="${i}">${esc(c)}</a> › `:`<b>${esc(c)}</b>`).join('');$('crumb').querySelectorAll('a').forEach(a=>a.onclick=()=>{drill=drill.slice(0,+a.dataset.i);pbi()});
+ const k=KPI(TX.filter(t=>(!d||t.day===d)&&drill.every((v,i)=>t[lv[i]]===v)));$('pbiCards').innerHTML=`<div><b>${inr(k.value)}</b>Total Value</div><div><b>${pct(k.succ)}</b>Success Rate</div><div><b>${k.p95}s</b>P95 Time</div>`;
+ const level=lv[Math.min(drill.length,2)];const rows=Object.entries(group(r,level)).map(([x,v])=>({x,v:sum(v,y=>y.amount)})).sort((a,b)=>b.v-a.v);
+ $('pbiBars').innerHTML=`<b style="font-size:14px">Total Value by ${level}</b>`+bars(rows,'x','v',inr,'#c99a06',drill.length<2);
+ $('pbiBars').querySelectorAll('.b.click').forEach(b=>b.onclick=()=>{drill.push(rows[+b.dataset.i].x);pbi();if(drill.length>=2)mark('drill')})}
+$('pbiDay').onchange=pbi;pbi();
+$('valBtn').onclick=()=>{const bug=$('dupBug').checked;const s=TX.filter(t=>t.status==='SUCCESS');const sql=sum(s,t=>t.amount);const sbi=sum(s.filter(t=>t.bank==='SBI'),t=>t.amount);const pbiT=bug?sql+sbi:sql;
+ $('valOut').innerHTML=tbl(['source','total_value','txns'],[{source:'Databricks SQL',total_value:inr(sql),txns:s.length},{source:'Power BI card',total_value:inr(pbiT),txns:bug?s.length+s.filter(t=>t.bank==='SBI').length:s.length}],(r,i)=>i&&bug?'bad':'okr')+
+ (bug?`<div class="out bad">❌ Mismatch of ${inr(sbi)}: SBI payments are counted TWICE because dim_bank has 2 rows for SBI, so the join fans out.\n🔧 Fix: make bank_sk unique in Gold (add a DQ uniqueness check) and use 1:* single-direction relationships.\n<code>SELECT bank_id, COUNT(*) FROM gold.dim_bank GROUP BY 1 HAVING COUNT(*) &gt; 1</code></div>`:`<div class="out ok">✅ Totals reconcile to the rupee. Always reconcile a new report against SQL before sharing it.</div>`);if(!bug)mark('valid')};
+let sa=0,su=0;const SA=['🔑 SSO pass-through (OAuth / Entra ID)','🤖 Shared service-principal credentials'],SU=[['📊 Karan (analysts_north)','North'],['👩‍💻 Priya (data_engineers)',null]];const secs=new Set();
+function sec(){const[u,reg]=SU[su];const rows=Object.values(CUST).filter(c=>sa===0&&reg?c[2]===reg:true);
+ $('secOut').innerHTML=`<div class="out ${sa===0?'ok':'warn'}">${sa===0?`🔑 The query runs AS ${u.split(' ')[1]}, so Unity Catalog row filters and masks apply: ${rows.length} customer(s) visible.`:`🤖 Every viewer queries as the service principal, so UC sees the SP, not ${u.split(' ')[1]}: ${rows.length} customers visible to everyone. You would have to rebuild security in Power BI RLS.`}</div>`+tbl(['name','city','region'],rows.map(c=>({name:c[0],city:c[1],region:c[2]})));secs.add(sa+'-'+su);if(secs.size>=3)mark('sec')}
+chipRow('secAuth',SA,i=>{sa=i;sec()},0);chipRow('secUser',SU.map(x=>x[0]),i=>{su=i;sec()},0);
+
+/* ===== 4 LAKEFLOW JOBS ===== */
+const TK=[['ingest','ingest_data','📂 notebook',[],20,90],['validate','validate_bronze','🥉 notebook',['ingest'],130,90],['silver','build_silver','🥈 pipeline',['validate'],240,90],['gold','build_gold','🥇 pipeline',['silver'],350,90],['dq','run_quality_checks','✅ SQL',['gold'],460,90],['cond','dq_passed?','🔀 if/else',['dq'],580,90],['refresh','refresh_dashboard','📊 dashboard',['cond'],710,30,true],['qalert','quarantine_alert','🚨 notebook',['cond'],710,150,false],['notify','send_notification','📣 ALL_DONE',['refresh','qalert'],860,90]];
+let runs=[],fixed=false,cur={};
+function dag(st){const s=$('dag');s.innerHTML='';const P=Object.fromEntries(TK.map(t=>[t[0],t]));const C={success:'#1a8a4a',failed:'#c2410c',upstream_failed:'#f2b8a6',excluded:'#d6dbe3',kept:'#9fd6b2',running:'#b7791f',retry:'#e9a23b',pending:'#eef1f5'};
+ TK.forEach(t=>t[3].forEach(d=>{const a=P[d];el('line',{x1:a[4]+110,y1:a[5]+25,x2:t[4],y2:t[5]+25,stroke:'#9aa6b8','stroke-width':2},s);if(d==='cond')el('text',{x:t[4]-30,y:t[5]+(t[6]?18:40),'font-size':12,'font-weight':800,fill:t[6]?'#1a8a4a':'#c2410c'},s,t[6]?'true':'false')}));
+ TK.forEach(t=>{const k=st&&st[t[0]]||'pending';el('rect',{x:t[4],y:t[5],width:110,height:50,rx:t[0]==='cond'?25:9,fill:C[k],stroke:'#0b2545','stroke-width':k==='running'?3:1},s);const dark=['success','failed','running','retry'].includes(k);
+  el('text',{x:t[4]+55,y:t[5]+21,'text-anchor':'middle','font-size':11.5,'font-weight':800,fill:dark?'#fff':'#1b2333'},s,t[1]);el('text',{x:t[4]+55,y:t[5]+38,'text-anchor':'middle','font-size':10.5,fill:dark?'#fff':'#5d6778'},s,k==='pending'?t[2]:k.replace('_',' '))})}
+dag();
+const TRG=[['⏰ Scheduled · daily 02:00 IST','schedule: quartz_cron_expression "0 0 2 * * ?"\n          timezone_id   "Asia/Kolkata"'],['📥 File arrival','trigger: file_arrival\n  url: abfss://raw@payflowlake…/payments/\n  (starts as soon as the bank drops a new file)'],['🔁 Continuous','continuous: pause_status UNPAUSED\n  (a new run starts as soon as the previous one ends)'],['👆 Manual only','No trigger: run on demand or via the REST API / CLI']];
+chipRow('trig',TRG.map(x=>x[0]),i=>$('trigOut').textContent=TRG[i][1],0);$('rt').oninput=()=>$('rtV').textContent=$('rt').value;$('rtV').textContent=0;
+const LOGS={silver:'SparkException: Job aborted, executor lost (spot instance preempted). Transient: safe to retry.',gold:"AnalysisException: [UNRESOLVED_COLUMN] A column with name `amt` cannot be resolved. Did you mean `amount`? (build_gold.sql line 14). Permanent: retries won't help.",dq:'pass_rate = 82.0 (threshold 95). Output value set: tasks.run_quality_checks.values.pass_rate'};
+async function execRun(only,label){const inj=$('inj').value,retries=+$('rt').value;const st={},att={};const prev=runs[runs.length-1];
+ for(const t of TK){const k=t[0];if(only&&!only.has(k)){st[k]='kept';continue}st[k]='pending'}dag(st);
+ for(const t of TK){const k=t[0];if(st[k]==='kept')continue;const deps=t[3].map(d=>st[d]);
+  if(k==='notify'){st[k]='running';dag(st);await sleep(350);st[k]='success';continue}
+  if(deps.some(d=>d==='failed'||d==='upstream_failed')){st[k]='upstream_failed';dag(st);continue}
+  if(t[6]!==undefined){const pass=!(inj==='dq'&&!fixed);if(t[6]!==pass){st[k]='excluded';dag(st);continue}}
+  st[k]='running';dag(st);await sleep(420);
+  if(k==='silver'&&inj==='transient'&&!only){att[k]=1;if(retries>0){st[k]='retry';dag(st);await sleep(500);st[k]='success';att[k]=2}else st[k]='failed'}
+  else if(k==='gold'&&inj==='permanent'&&!fixed){att[k]=1+retries;st[k]='failed';if(retries){st[k]='retry';dag(st);await sleep(400*retries);st[k]='failed'}}
+  else st[k]='success';dag(st)}
+ const failed=TK.filter(t=>st[t[0]]==='failed').map(t=>t[0]);const r={label,st,att,inj,failed};runs.push(r);histUI();dag(st);
+ $('notes').innerHTML=(failed.length&&$('nFail').checked?`<div class="email">📧 <b>[FAILED] payflow_daily ${label}</b><br>Failed task: <b>${failed.join(', ')}</b> · downstream skipped: ${TK.filter(t=>st[t[0]]==='upstream_failed').map(t=>t[1]).join(', ')||'none'}<br><small>→ open run · Repair run available</small></div>`:'')+(!failed.length&&$('nOk').checked?`<div class="email ok">💬 #payments-ops: ✅ payflow_daily ${label} succeeded. Dashboard refreshed.</div>`:'');
+ if(!failed.length&&!$('nFail').checked&&!$('nOk').checked)$('notes').innerHTML='<div class="out warn">🔕 No notifications are configured. Nobody would know if this failed at 2 AM!</div>';
+ $('jobOut').innerHTML=failed.length?`<div class="out bad">❌ ${label} failed at <b>${failed.join(', ')}</b>. Downstream tasks were not run (upstream failed). Click the red cell to read the log.${inj==='permanent'&&!fixed?'\n💡 Retries can\'t fix a code bug: deploy the fix, then Repair.':'\n💡 Repair reruns only the failed task + downstream; succeeded tasks are kept.'}</div>`:
+  `<div class="out ok">✅ ${label} succeeded${att.silver===2?' (build_silver recovered automatically on retry 🔁)':''}${st.refresh==='excluded'?'\n🔀 dq_passed? = false → refresh_dashboard EXCLUDED, quarantine_alert ran instead: bad data never reaches the dashboard.':''}${only?`\n🛠️ Repair reran ${only.size} task(s) and kept ${TK.length-only.size} succeeded task(s) from the original run, saving time and compute.`:''}</div>`;
+ $('repair').disabled=!failed.length;$('fix').disabled=!(failed.length&&inj==='permanent'&&!fixed);
+ if(!failed.length&&!only)mark('job');if(att.silver===2)mark('retry');if(only&&!failed.length)mark('repairk');if(st.refresh==='excluded'&&st.qalert==='success')mark('cond')}
+function histUI(){$('hist').innerHTML=`<tr><th>task</th>${runs.map(r=>`<th>${esc(r.label)}</th>`).join('')}</tr>`+TK.map(t=>`<tr><td class="task">${t[1]}</td>${runs.map((r,i)=>`<td><div class="cellx s-${r.st[t[0]]}" data-r="${i}" data-k="${t[0]}" title="${r.st[t[0]]}"></div></td>`).join('')}</tr>`).join('');
+ $('hist').querySelectorAll('.cellx').forEach(c=>c.onclick=()=>{const r=runs[+c.dataset.r],k=c.dataset.k,s=r.st[k];$('cellLog').innerHTML=`<div class="mono" style="font-size:12.5px;margin-top:6px">${esc(`${r.label} · ${k} · ${s}${r.att[k]?' · attempts: '+r.att[k]:''}\n`+(s==='failed'?LOGS[k]||'error':s==='upstream_failed'?'Skipped: an upstream dependency failed.':s==='excluded'?'Excluded by the If/else condition dq_passed? = false.':s==='kept'?'Not rerun: the result is kept from the original run.':k==='dq'&&r.inj==='dq'&&!fixed?LOGS.dq:'Succeeded.'))}</div>`})}
+let rc=200;$('jobRun').onclick=async()=>{$('jobRun').disabled=true;await execRun(null,'run #'+(++rc));$('jobRun').disabled=false};
+$('repair').onclick=async()=>{const last=runs[runs.length-1];const only=new Set(TK.filter(t=>['failed','upstream_failed'].includes(last.st[t[0]])).map(t=>t[0]));only.add('notify');$('repair').disabled=true;await execRun(only,'repair #'+rc)};
+$('fix').onclick=()=>{fixed=true;$('fix').disabled=true;$('jobOut').innerHTML+='<div class="out ok">🔧 Fix merged via Git (amt → amount) and deployed with Databricks Asset Bundles. Now press Repair run.</div>'};
+$('inj').onchange=()=>{fixed=false};
+
+/* ===== 5 MONITOR / RECOVER / COST ===== */
+const DR=[['🔔 Detect','The on-call phone buzzes at 02:47.',()=>`<div class="email">📧 <b>[FAILED] payflow_daily run #212</b> · Duration 14m · 1 task failed · 3 skipped</div><button class="btn" id="d1">👀 Open the run</button>`,'d1'],
+ ['🔎 Identify the failed task','Click the task that actually FAILED (not just skipped).',()=>`<table class="grid"><tr><th>task</th><th>#210</th><th>#211</th><th>#212</th></tr>${[['ingest_data','success'],['validate_bronze','success'],['build_silver','failed'],['build_gold','upstream_failed'],['run_quality_checks','upstream_failed'],['refresh_dashboard','upstream_failed']].map(([n,s])=>`<tr><td class="task">${n}</td><td><div class="cellx s-success"></div></td><td><div class="cellx s-success"></div></td><td><div class="cellx s-${s} dpick" data-ok="${s==='failed'}"></div></td></tr>`).join('')}</table><div id="d2o"></div>`,null],
+ ['🧠 Diagnose','The task log says: <code>[CAST_INVALID_INPUT] The value \'1,250.00\' of type STRING cannot be cast to DOUBLE (column amount)</code>. What is the root cause?',()=>['The cluster was too small','The bank started sending amounts with a thousands separator, so the source format changed','Unity Catalog permissions were revoked'].map((o,i)=>`<div class="opt dopt" data-ok="${i===1}">${o}</div>`).join('')+'<div id="d3o"></div>',null],
+ ['🛠️ Recover','Choose the safest recovery.',()=>['Rerun the whole job from scratch','Fix the parser (regexp_replace commas), then Repair run: failed task + downstream only','Manually INSERT the missing rows into Gold'].map((o,i)=>`<div class="opt dopt2" data-ok="${i===1}">${o}</div>`).join('')+'<div id="d4o"></div>',null],
+ ['🧮 Validate consistency','After the repair, prove nothing was lost or duplicated.',()=>`<button class="btn go" id="d5">▶ Run reconciliation checks</button><div id="d5o"></div>`,'d5']];
+let dstep=0;
+function drillUI(){$('drill').innerHTML=DR.map((d,i)=>`<div class="step ${i<dstep?'done':i===dstep?'on':''}"><span class="n">${i<dstep?'✅':i+1}</span><div style="flex:1"><b>${d[0]}</b><div style="font-size:15px">${d[1]}</div>${i===dstep?d[2]():''}</div></div>`).join('');
+ if(DR[dstep]&&DR[dstep][3])$(DR[dstep][3]).onclick=DR[dstep][3]==='d1'?()=>{dstep++;drillUI()}:recon;
+ document.querySelectorAll('.dpick').forEach(c=>c.onclick=()=>{if(c.dataset.ok==='true'){dstep++;drillUI()}else $('d2o').innerHTML='<div class="out warn">That task was skipped (upstream failed). Find the first red one.</div>'});
+ document.querySelectorAll('.dopt,.dopt2').forEach(o=>o.onclick=()=>{const ok=o.dataset.ok==='true';o.classList.add(ok?'ok':'no');if(ok)setTimeout(()=>{dstep++;drillUI()},700);else o.innerHTML+=o.classList.contains('dopt')?' ❌ the log shows a cast error, not a resource or permission problem':' ❌ risky: either wasteful or untracked manual changes'})}
+async function recon(){const s=TX.filter(t=>t.status==='SUCCESS');const C=[['bronze rows = silver rows + quarantine rows','80 = 74 + 6'],['no duplicate txn_id in silver','0 duplicates'],['gold total value = SUM(silver.amount WHERE SUCCESS)',inr(sum(s,t=>t.amount))+' = '+inr(sum(s,t=>t.amount))],['gold row count by day matches silver','4/4 days match'],['DESCRIBE HISTORY shows exactly 1 new commit per table','no partial writes (ACID)']];
+ let h='';for(const c of C){h+=`<div class="out ok" style="margin-top:4px">✅ ${c[0]} → ${c[1]}</div>`;$('d5o').innerHTML=h;await sleep(350)}dstep++;drillUI();
+ $('check').innerHTML=`<div class="out ok"><b>📋 Operational checklist (your recovery procedure)</b>
+1. Failure notification to on-call (email + Teams) on every production job
+2. Open the run → find the FIRST failed task → read its error and the pipeline event log
+3. Classify: transient (retry) vs data/schema change vs code bug
+4. Fix at the source (code via Git, plus a schema expectation); never hand-edit Gold
+5. Repair run (failed + downstream only)
+6. Reconcile: bronze = silver + quarantine, gold totals = silver, no duplicates
+7. Write a short incident note and add a test or expectation so it can't recur</div>`;mark('incident')}
+drillUI();
+(()=>{const v=[99,98,99,97,99,98,86,99,98,99,99,97,98,99];const[a,b]=vbars(v,v.map((_,i)=>'D'+(i+1)),x=>x<95?'var(--bad)':'var(--ok)');$('dqTrend').outerHTML=a;$('dqLab').outerHTML=b;$('dqOut').innerHTML='<div class="out warn">📉 Day 7 dropped to 86% (threshold 95%). The DQ alert fired, the job\'s If/else sent rows to quarantine, and the dashboard was not refreshed with bad data. Track this with a SQL alert on the quality-metrics table / pipeline event log.</div>'})();
+const QH=[['SELECT * FROM gold.fact_transactions (dashboard tile)','412 GB read · 9 min','Selects every column and has no filter. Select only the needed columns and filter on clustering keys (merchant_id, txn_date).'],['VIEW v_bank_perf, refreshed by 40 users every 5 min','2,880 runs/day','The same heavy aggregate recomputed thousands of times. Turn it into a MATERIALIZED VIEW.'],['JOIN fact × fact_refunds on txn_id (sort-merge, spill 30 GB)','spill to disk','Filter both sides by date first, cluster both tables on txn_id, and check the AQE skew join.'],['SQL warehouse "Large" running 24×7 for 3 users','idle 70%','Over-sized and always on. Use Small + serverless auto-stop at 10 min, and scale out (max clusters) only for concurrency.']];
+$('qh').innerHTML=QH.map((q,i)=>`<div class="opt qhx" data-i="${i}"><b>🔥 ${esc(q[0])}</b> <span style="color:var(--bad)">${q[1]}</span><div class="qfix" style="display:none;margin-top:4px">🛠️ ${esc(q[2])}</div></div>`).join('');const qo=new Set();
+$('qh').querySelectorAll('.qhx').forEach(o=>o.onclick=()=>{o.querySelector('.qfix').style.display='block';o.classList.add('ok');qo.add(o.dataset.i);ck2()});
+const CT=[['Classic all-purpose (always on)',0],['Classic + auto-termination',1],['Job compute (per run)',2],['Serverless',3]];let ct=0;
+function util(){const at=+$('at').value;$('atV').textContent=at>120?'never':at+' min';const busy=h=>(h>=2&&h<3)||(h>=9&&h<11.5)||(h>=14&&h<16);const s=$('util');s.innerHTML='';
+ let billed=0,used=0;for(let m=0;m<24*6;m++){const h=m/6;const b=busy(h);let on;
+  if(ct===0)on=true;else if(ct===1){let last=-1;for(let k=m;k>=0;k--)if(busy(k/6)){last=k;break}on=b||(last>=0&&(m-last)*10<=(at>120?1e9:at))}else if(ct===2)on=h>=2&&h<3;else on=b;
+  if(ct===2&&b&&!(h>=2&&h<3))on=false;
+  if(on)billed++;if(b&&on)used++;
+  el('rect',{x:m*4,y:on?20:120,width:4,height:on?100:0,fill:on?(b?'#1a8a4a':'#f2b8a6'):'none'},s);if(b)el('rect',{x:m*4,y:125,width:4,height:6,fill:'#1f5fbf'},s)}
+ [0,6,12,18,24].forEach(h=>el('text',{x:Math.min(h*24,585),y:160,'font-size':12,fill:'#5d6778'},s,h+':00'));el('text',{x:4,y:14,'font-size':12,fill:'#5d6778'},s,'🟩 billed & busy · 🟥 billed but IDLE · 🟦 actual workload');
+ const hrs=billed/6,rate=ct===3?3.2:2.0,cost=hrs*rate;$('cmpKpi').innerHTML=`<div><b>${hrs.toFixed(1)} h</b>billed / day</div><div><b>${Math.round(used/Math.max(billed,1)*100)}%</b>utilization</div><div><b>$${(cost*30).toFixed(0)}</b>/ month</div>`;
+ $('cmpOut').innerHTML=`<div class="out ${ct===0?'bad':'ok'}">${['💸 Always on: paying for ~17 idle hours a day.','⏲️ Auto-termination trims the idle tail; set it to 10–30 min for interactive clusters.','🧾 Job compute exists only for the nightly run: cheapest for scheduled ETL. (Interactive work needs other compute.)','⚡ Serverless: a higher $/hour but billed only while working, with no idle and instant start. Usually wins for spiky BI and ad-hoc use.'][ct]}</div>`;if(ct>=1)ck2()}
+chipRow('cmpType',CT.map(x=>x[0]),i=>{ct=i;util()},0);$('at').oninput=util;
+function tags(){const on=$('tags').checked;const rows=on?[{t:'payments',v:2650},{t:'risk',v:900},{t:'marketing',v:420},{t:'(untagged)',v:180}]:[{t:'(untagged)',v:3150},{t:'risk',v:900},{t:'marketing',v:100}];$('tagBars').innerHTML=bars(rows,'t','v',v=>'$'+v,r=>r.t==='(untagged)'?'var(--bad)':'var(--teal)');
+ const b=+$('bg').value;$('bgV').textContent='$'+b;const spend=on?2650:0,proj=on?Math.round(2650/20*30):0;
+ $('bgOut').innerHTML=on?`<div class="bars">${bars([{l:'spent (day 20)',v:spend},{l:'projected',v:proj},{l:'budget',v:b}],'l','v',v=>'$'+v,r=>r.l==='budget'?'var(--navy)':r.v>b?'var(--bad)':r.v>b*.8?'var(--gold)':'var(--ok)')}</div><div class="out ${proj>b?'bad':proj>b*.8?'warn':'ok'}">${proj>b?`🚨 Projected $${proj} exceeds the budget. Budget alert emails at 80% and 100%. Act now: check the expensive queries and idle compute.`:proj>b*.8?'⚠️ Over 80% of budget projected: warning sent.':'✅ On track.'}</div>`:'<div class="out warn">🏷️ Without tags, $3,150 is "untagged": nobody knows which team spent it, so budgets can\'t be enforced. Tick "Apply tags".</div>';if(on)ck2()}
+$('tags').onchange=tags;$('bg').oninput=tags;tags();
+function ck2(){if(qo.size>=2&&ct>=1&&$('tags').checked)mark('cost')}
+
+/* ===== 6 CAPSTONE ===== */
+const SVR=TX.filter(t=>t.duration_s<15),QUAR=TX.length-SVR.length;
+const CAP=[['📥 Ingest new batch',()=>`${TX.length} payments from ADLS (Auto Loader)`],['🥉 Bronze Delta tables',()=>'bronze.payments + 4 masters, audit columns'],['🥈 Clean & enrich Silver',()=>`${SVR.length} rows deduped, typed, joined`],['🧪 Quarantine invalid',()=>`${QUAR} rows → dq.payments_quarantine`],['🥇 Gold business metrics',()=>`star schema + ${DAYS.length} daily KPI rows`],['🔐 Unity Catalog permissions',()=>'analysts: SELECT, PII masked, SP for Power BI'],['🔁 Lakeflow pipeline',()=>'Bronze→Silver→Gold, incremental'],['✅ Data-quality checks',()=>'expectations: warn / drop / fail'],['📊 SQL dashboard',()=>'8 widgets + failure-rate alert'],['⏰ Schedule workflow',()=>'payflow_daily @ 02:00 IST, If/else, notifications'],['💉 Inject + recover failure',()=>'build_gold failed → fixed → Repair run ✅'],['💡 Present insights',()=>'executive summary generated →']];
+const CRIT=[['Ingestion','Source data loaded successfully',0],['Data quality','Invalid records detected',3],['Transformation','Bronze, Silver and Gold completed',4],['Governance','Sensitive data protected',5],['Analytics','KPIs reconcile with source data',4],['Dashboard','Business metrics displayed',8],['Orchestration','Workflow completes automatically',9],['Recovery','Failed task repaired successfully',10],['Performance','Optimized query shows improvement (15.6s → 0.6s, Day 2)',6]];
+function cap(n,run){$('cap').innerHTML=CAP.map((c,i)=>`<div class="cs ${i<n?'ok':i===run?'run':''}"><b>${i<n?'✅':i+1+'.'} ${c[0]}</b>${i<n?c[1]():'<span style="color:var(--mut)">waiting…</span>'}</div>`).join('');
+ $('crit').innerHTML=tbl(['capability','expected result','status'],CRIT.map(c=>({capability:c[0],'expected result':c[1],status:n>c[2]?'✅ met':'⏳'})),r=>r.status.startsWith('✅')?'okr':'')}
+cap(0,-1);
+$('capRun').onclick=async()=>{$('capRun').disabled=true;for(let i=0;i<CAP.length;i++){cap(i,i);await sleep(450)}cap(CAP.length,-1);
+ const k=KPI(TX);const fb=Object.entries(group(TX,'bank')).map(([b,v])=>[b,v.filter(x=>x.status==='FAILED').length/v.length*100]).sort((a,b)=>b[1]-a[1]);
+ const tm=Object.entries(group(TX.filter(t=>t.status==='SUCCESS'),'merchant')).map(([m,v])=>[m,sum(v,x=>x.amount)]).sort((a,b)=>b[1]-a[1]);
+ const hr=Object.entries(group(TX,'hour')).sort((a,b)=>b[1].length-a[1].length)[0];const upi=TX.filter(t=>t.method==='UPI').length/TX.length*100;
+ $('ins').innerHTML=`<b style="font-size:20px">💡 Business insights: PayFlow, 20–23 Nov</b>
+ <div>💰 <b>${inr(k.value)}</b> processed across ${k.volume} payments · success rate <b>${pct(k.succ)}</b></div>
+ <div>🏦 <b>${fb[0][0]}</b> has the highest failure rate (<b>${pct(fb[0][1])}</b>) vs ${fb[fb.length-1][0]} at ${pct(fb[fb.length-1][1])} → escalate with ${fb[0][0]} and consider smart routing</div>
+ <div>🏪 <b>${tm[0][0]}</b> is the top merchant (${inr(tm[0][1])})</div>
+ <div>🕐 Peak hour is <b>${hr[0]}:00</b> → keep warehouse max clusters ≥ 3 at that time</div>
+ <div>⏱️ P95 processing time <b>${k.p95}s</b> (SLA target ≤ 5s ${k.p95<=5?'✅':'⚠️ breached, driven by slow-bank outliers'})</div>
+ <div>📱 UPI is <b>${pct(upi)}</b> of transactions → prioritise UPI reliability</div>
+ <div>↩️ Refund rate <b>${pct(k.refund)}</b> of successful payments</div>`;mark('capstone');$('capRun').disabled=false};
+
+/* ===== OUTCOMES ===== */
+function outs(){const O=[['📊','Interactive Databricks SQL dashboard: warehouses, MVs, parameters, alerts, sharing',['wh','mv','param','dash','alert','share'],'Tabs ①②'],
+ ['📈','Business-facing Power BI report: mode choice, drill-down, validated totals, security',['pbmode','drill','valid','sec'],'Tab ③'],
+ ['⏰','Scheduled end-to-end analytics workflow: retries, conditions, repair',['job','retry','repairk','cond'],'Tab ④'],
+ ['🩺','Recovery procedure, operational checklist and cost control',['incident','cost'],'Tab ⑤'],
+ ['🏆','Capstone: Payment Analytics Platform, all success criteria met',['capstone'],'Capstone tab']];
+ $('outs').innerHTML=O.map(([ic,t,need,where])=>{const ok=need.every(k=>done[k]);return `<div class="outc ${ok?'ok':''}"><span class="ic">${ok?'✅':ic}</span><span><b>${t}</b><br><small style="color:var(--mut)">${ok?'Proven!':'Complete: '+where+' ('+need.filter(k=>done[k]).length+'/'+need.length+' done)'}</small></span></div>`}).join('')}
+outs();
+</script>
+</body>
+</html>

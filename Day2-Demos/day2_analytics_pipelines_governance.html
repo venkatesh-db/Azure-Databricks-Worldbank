@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 2 Analytics Lab</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1b2333;--mut:#5d6778;--line:#dde2ea;--navy:#0b2545;--blue:#1f5fbf;--teal:#0f8a7a;--pur:#7a3fc4;--or:#d9480f;--ok:#1a8a4a;--bad:#c2410c;--gold:#b7791f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{color:#fff;padding:16px 26px;background:linear-gradient(90deg,#0b2545,#7a3fc4 70%,#b7791f 140%)}
+header h1{margin:0;font-size:31px}header p{margin:2px 0 0;opacity:.88}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:2px solid var(--line);background:#fff;border-radius:30px;padding:8px 13px;font-size:15px;cursor:pointer}
+nav button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+main{max-width:1600px;margin:0 auto;padding:18px}
+.tab{display:none}.tab.on{display:block}
+h2{font-size:28px;margin:0 0 4px}h3{margin:4px 0 6px;font-size:20px}
+.mod{display:inline-block;background:#efe6fb;color:var(--pur);font-weight:800;font-size:13px;border-radius:6px;padding:2px 8px;margin-bottom:6px}
+.def{background:#eef4ff;border-left:6px solid var(--blue);border-radius:10px;padding:10px 14px;font-size:17px;margin-bottom:12px}
+.ana{background:#fff7e6;border-left:6px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:16px;margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.wide{display:grid;grid-template-columns:440px 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:1100px){.two,.wide,.three{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.btn{background:var(--navy);color:#fff;border:0;padding:9px 14px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:700;margin:5px 5px 0 0}
+.btn.go{background:var(--ok)}.btn.ghost{background:#e3e9f3;color:var(--navy)}.btn.red{background:var(--bad)}.btn.pur{background:var(--pur)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chip{background:#e8eef9;color:var(--navy);border:2px solid transparent;border-radius:20px;padding:6px 12px;font-size:15px;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff}
+label.s{display:block;font-weight:700;margin:10px 0 2px}label.s span{float:right;color:var(--or)}
+input[type=range]{width:100%}
+svg{width:100%;height:auto;display:block}
+.mono{font:13.5px/1.5 ui-monospace,Menlo,monospace;background:#0f1729;color:#e5ecff;border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow:auto}
+.mono .k{color:#ffb86c}.mono .c{color:#7f8ea3}
+.out{border-radius:10px;padding:9px 12px;margin-top:8px;font-size:16px;white-space:pre-line}
+.out.ok{background:#e7f6ec;border:1px solid var(--ok)}.out.bad{background:#fdecea;border:1px solid var(--bad)}.out.warn{background:#fff4dc;border:1px solid var(--gold)}.out.info{background:#eef4ff;border:1px solid var(--blue)}
+table.t{border-collapse:collapse;width:100%;font:13.5px ui-monospace,Menlo,monospace;background:#fff}
+table.t th{background:#0b2545;color:#fff;padding:5px 7px;text-align:left;font-weight:600;position:sticky;top:0}
+table.t td{border-bottom:1px solid var(--line);padding:4px 7px;transition:background .3s}
+table.t td.nul{color:#c2410c;font-style:italic}
+table.t tr.hl td{background:#fff4c2}table.t tr.dim td{opacity:.35}table.t tr.new td{background:#e7f6ec}table.t tr.bad td{background:#fdecea}
+table.t td.calc{background:#f3ecff;font-weight:700;color:var(--pur)}
+.tw{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.bars .b{display:grid;grid-template-columns:130px 1fr 90px;gap:8px;align-items:center;margin:4px 0;font-size:15px}
+.bars .tr{height:20px;background:#eef1f5;border-radius:5px;overflow:hidden}.bars .tr i{display:block;height:100%;transition:width .5s}
+.vbars{display:flex;align-items:flex-end;gap:4px;height:170px;border-bottom:2px solid var(--line);padding-top:10px}
+.vbars div{flex:1;background:var(--blue);border-radius:4px 4px 0 0;position:relative;transition:height .5s}
+.vbars div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:11px}
+.vlab{display:flex;gap:4px}.vlab span{flex:1;text-align:center;font-size:11px;color:var(--mut)}
+.pipe{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.st{border-radius:10px;padding:8px 12px;color:#fff;font-weight:700;font-size:14px;text-align:center;min-width:120px;transition:all .3s;background:#9aa6b8}
+.st small{display:block;font-weight:400;font-size:12px}
+.st.run{background:var(--gold);transform:scale(1.06);box-shadow:0 5px 14px #0003}.st.okk{background:var(--ok)}.st.fail{background:var(--bad)}.st.skip{background:#c3ccd9}
+.arr{color:var(--mut);font-size:20px}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:14px}
+.kpi b{display:block;font-size:24px;color:var(--navy)}
+.frm{background:#f3ecff;border-left:5px solid var(--pur);border-radius:8px;padding:6px 10px;margin:5px 0;font-size:15px}
+.tree{font:15px ui-monospace,Menlo,monospace;line-height:1.8}
+.tree div{cursor:pointer;border-radius:6px;padding:0 6px}.tree div:hover,.tree div.on{background:#eef4ff}
+.gm{border-collapse:collapse;width:100%;font-size:14px}
+.gm th,.gm td{border:1px solid var(--line);padding:5px;text-align:center}.gm th{background:#f1f4f9}
+.gm td:first-child{text-align:left;font-weight:700}
+.gm input{transform:scale(1.3)}
+.persona{display:flex;gap:8px;flex-wrap:wrap}
+.audit{font:12.5px ui-monospace,Menlo,monospace;max-height:180px;overflow:auto;background:#0f1729;color:#cfe;border-radius:10px;padding:8px}
+.audit .d{color:#ff8a80}.audit .a{color:#9fe8b0}
+.files{display:grid;gap:3px;margin-top:6px}
+.f{height:26px;border-radius:4px;background:#c9d6ea;font:10px/26px monospace;text-align:center;color:#334;transition:all .3s}
+.f.read{background:var(--or);color:#fff}.f.skip{background:#eceff3;color:#aab}
+.toggle{display:flex;gap:8px;align-items:center;font-weight:700;margin:5px 0;font-size:16px}
+.toggle input{transform:scale(1.3)}
+.strip{position:relative;height:90px;background:#f6f8fc;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.strip i{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--blue);opacity:.75}
+.strip .mk{position:absolute;top:0;bottom:0;width:3px}
+.strip .lb{position:absolute;top:2px;font-size:12px;font-weight:800;white-space:nowrap}
+.outc{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0;background:#fff;font-size:17px}
+.outc.ok{border-color:var(--ok);background:#f2fbf5}.outc .ic{font-size:26px}
+.prog{height:8px;background:#e6ecf3;border-radius:5px;overflow:hidden;margin:4px 20px 0}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--pur),var(--gold));transition:width .5s}
+.disc{font-size:13px;color:var(--mut);margin-top:12px}
+select{font-size:14px;padding:3px;border-radius:6px}
+.exp{display:grid;grid-template-columns:1fr 150px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:4px 0;background:#fff;font-size:15px}
+</style>
+</head>
+<body>
+<header><h1>📈 Day 2 · Advanced Analytics, Pipelines & Governance</h1><p>Azure Databricks · PayFlow continues: from trusted Silver data to <b>KPIs, a Gold star schema, automated pipelines, governed access and fast queries</b></p></header>
+<nav id="nav">
+  <button data-t="t1" class="on">① Joins & CTEs</button>
+  <button data-t="t2">② Window functions</button>
+  <button data-t="t3">③ KPI lab & P95</button>
+  <button data-t="t4">④ Gold star schema & SCD</button>
+  <button data-t="t5">⑤ Lakeflow Pipelines</button>
+  <button data-t="t6">⑥ Unity Catalog</button>
+  <button data-t="t7">⑦ Performance tuning</button>
+  <button data-t="t8">🎯 Outcomes</button>
+</nav>
+<div class="prog"><i id="progBar" style="width:0"></i></div>
+<main>
+
+<!-- 1 JOINS -->
+<section class="tab on" id="t1">
+  <span class="mod">MODULE 1 · Advanced Spark SQL: complex joins & common table expressions</span>
+  <h2>① Joins: which rows survive? · CTEs: build a query in readable steps</h2>
+  <div class="def">📖 A <b>join</b> matches rows from two tables on a key. The join <b>type</b> decides what happens to rows <b>without a match</b>. Two you'll use a lot: <b>LEFT ANTI</b> finds orphans ("transactions with an unknown merchant") and <b>LEFT SEMI</b> filters by existence.</div>
+  <div class="chips" id="jt"></div>
+  <div class="wide">
+    <div class="card"><svg id="venn" viewBox="0 0 400 230"></svg><div class="mono" id="jsql"></div><div id="jnote"></div></div>
+    <div class="card"><div class="two"><div><b>transactions</b><div id="jL"></div></div><div><b>merchants</b><div id="jR"></div></div></div>
+      <b style="display:block;margin-top:10px">Result <span id="jcount" style="color:var(--mut);font-size:14px"></span></b><div class="tw" id="jRes"></div></div>
+  </div>
+  <div class="card"><h3>🧱 CTE stepper: "Which merchant earned the most each day?"</h3>
+    <div class="ana">🧁 A CTE (<code>WITH name AS (…)</code>) is like naming the layers of a cake: each named step is small, readable, and testable on its own.</div>
+    <button class="btn go" id="cteNext">▶ Add next CTE step</button><button class="btn ghost" id="cteReset">↺ Reset</button>
+    <div class="two" style="margin-top:8px"><div class="mono" id="cteSql" style="min-height:220px"></div><div><b id="cteLbl"></b><div class="tw" id="cteRes"></div></div></div></div>
+</section>
+
+<!-- 2 WINDOWS -->
+<section class="tab" id="t2">
+  <span class="mod">MODULE 1 · Window functions · ranking · running totals</span>
+  <h2>② Window functions: calculate across related rows without collapsing them</h2>
+  <div class="def">📖 <code>GROUP BY</code> squashes rows into one per group. A <b>window function</b> keeps <b>every row</b> and adds a column computed over its "window": rows in the same <b>PARTITION</b>, in a given <b>ORDER</b>, within a <b>FRAME</b>. <b>Click any row</b> to see exactly which rows its value was computed from.</div>
+  <div class="ana">🏃 Analogy: a race results board. Every runner stays on the board (no collapsing), but each gets a rank <i>within their age group</i> (partition).</div>
+  <div class="chips" id="wf"></div>
+  <div class="toggle"><input type="checkbox" id="wpart" checked> PARTITION BY customer (untick to see one big window)</div>
+  <div class="two">
+    <div><div class="mono" id="wsql" style="min-height:90px"></div><div id="wnote"></div></div>
+    <div class="tw" id="wtab" style="max-height:420px"></div>
+  </div>
+</section>
+
+<!-- 3 KPI -->
+<section class="tab" id="t3">
+  <span class="mod">MODULE 1 · Conditional aggregation · time-based analytics · approximate percentiles</span>
+  <h2>③ KPI lab: the 8 numbers PayFlow's business asks for every morning</h2>
+  <div class="def">📖 Most KPIs are <b>conditional aggregation</b>: count or sum only the rows that match a condition (<code>COUNT_IF(status='FAILED')</code>, <code>SUM(CASE WHEN … END)</code>), divided by a total. Pick a KPI to see its SQL and live result on <b id="ntx"></b> transactions.</div>
+  <div class="chips" id="kq"></div>
+  <div class="two">
+    <div><div class="mono" id="ksql" style="min-height:200px"></div><div id="knote"></div></div>
+    <div class="card" id="kres" style="min-height:260px"></div>
+  </div>
+  <div class="card"><h3>⏱️ Why P95 and not the average? (approx_percentile)</h3>
+    <div class="def" style="margin:0 0 6px">Each dot is one transaction's processing time. A few slow ones drag the <b>average</b> up, but they still hide from it. <b>P95</b> means "95% of customers waited less than this": it's the number your SLA promises.</div>
+    <label class="s">Percentile <span id="pcV"></span></label><input type="range" id="pc" min="50" max="99" value="95">
+    <div class="strip" id="strip"></div><div id="pcOut"></div></div>
+</section>
+
+<!-- 4 GOLD -->
+<section class="tab" id="t4">
+  <span class="mod">MODULE 2 · Gold layer & dimensional modelling</span>
+  <h2>④ Gold: a star schema for business users</h2>
+  <div class="def">📖 <b>Facts</b> = events you measure (each transaction: amount, duration). <b>Dimensions</b> = the context you slice by (who, which merchant, which bank, when). Facts point to dimensions with <b>surrogate keys</b> (<code>customer_sk</code>): small integers owned by the warehouse rather than the source system. Together they form a <b>star</b>. Click any table.</div>
+  <div class="wide">
+    <div class="card"><svg id="star" viewBox="0 0 440 400"></svg></div>
+    <div class="card"><b id="starLbl">👆 Click a table in the star</b><div class="mono" id="starDdl" style="margin-top:6px;font-size:12.5px"></div><div class="tw" id="starTab" style="margin-top:6px"></div><div id="starNote"></div></div>
+  </div>
+  <div class="card"><h3>🕰️ Slowly Changing Dimensions: Asha moves from Delhi to Mumbai on 22 Nov</h3>
+    <div class="chips" id="scdT"></div><button class="btn pur" id="scdMove">🚚 Apply the move (MERGE into dim_customer)</button><button class="btn ghost" id="scdReset">↺ Reset</button>
+    <div class="two" style="margin-top:8px"><div><b>dim_customer (Asha's rows)</b><div class="tw" id="scdDim"></div><div class="mono" id="scdSql" style="margin-top:6px;font-size:12.5px"></div></div>
+      <div><b>📊 Report: Asha's spend by city</b><div class="bars" id="scdRep"></div><div id="scdNote"></div></div></div></div>
+  <div class="card"><h3>🥇 Gold aggregated tables & KPI definitions</h3><div class="chips" id="gt"></div>
+    <div class="two"><div id="gdef"></div><div class="tw" id="gtab"></div></div></div>
+</section>
+
+<!-- 5 LAKEFLOW -->
+<section class="tab" id="t5">
+  <span class="mod">MODULE 3 · Lakeflow Declarative Pipelines</span>
+  <h2>⑤ Lakeflow Pipelines: declare WHAT tables you want, and Databricks handles HOW</h2>
+  <div class="def">📖 You write <b>declarative</b> SQL/Python: "this table is defined as this query". Lakeflow works out the <b>dependencies</b> (the DAG), runs them in order, processes only <b>new data</b> (streaming tables), keeps aggregates fresh (<b>materialized views</b>), checks <b>expectations</b> and writes everything to an <b>event log</b>.</div>
+  <div class="ana">🍳 Imperative = writing a recipe step by step, including "if the oven fails, then…". Declarative = ordering from a menu: you say <i>what</i> dish you want, and the kitchen handles order, retries and freshness.</div>
+  <div class="two">
+    <div class="card"><b>📝 pipeline.sql</b> <span style="font-size:14px;color:var(--mut)">(change the expectation actions below and the code updates)</span><div class="mono" id="lfSql" style="font-size:12.5px"></div>
+      <b style="display:block;margin-top:8px">🛡️ Expectations on silver_payments</b><div id="lfExp"></div></div>
+    <div>
+      <div class="card"><b>🔁 Pipeline graph (auto-derived from the code)</b><div class="pipe" id="lfDag"></div>
+        <div><b>📥 Files landing in ADLS:</b></div><div class="chips" id="lfBatches"></div>
+        <button class="btn go" id="lfRun">▶ Start pipeline update</button><button class="btn ghost" id="lfReset">↺ Reset</button>
+        <div class="kpi" id="lfKpi" style="margin-top:8px"></div><div id="lfOut"></div></div>
+      <div class="card"><b>📜 Event log</b> <code style="font-size:13px">SELECT * FROM event_log(TABLE(silver_payments))</code><div class="tw" id="lfLog" style="max-height:220px"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 UNITY -->
+<section class="tab" id="t6">
+  <span class="mod">MODULE 4 · Unity Catalog governance</span>
+  <h2>⑥ Unity Catalog: one place to control who sees what, and to prove it</h2>
+  <div class="def">📖 Everything lives in a 3-level namespace, <b>catalog.schema.table</b>. To read a table you need <b>USE CATALOG</b> + <b>USE SCHEMA</b> + <b>SELECT</b>, granted to <b>groups</b> or <b>service principals</b> (robot identities for tools like Power BI). <b>Row filters</b> hide rows and <b>column masks</b> hide values. Every access is <b>audited</b>, and <b>lineage</b> is captured automatically.</div>
+  <div class="ana">🏢 Analogy: building (catalog) → floor (schema) → room (table). You need a pass for all three doors. Some drawers in the room are locked (masks), and the security desk logs every entry (audit).</div>
+  <div class="wide">
+    <div class="card"><b>🗂️ Catalog explorer</b><div class="tree" id="ucTree"></div><div id="ucInfo"></div>
+      <b style="display:block;margin-top:8px">🧪 Managed vs external: DROP TABLE</b><button class="btn red" id="dropM">DROP silver.customers (managed)</button><button class="btn red" id="dropE">DROP bronze.raw_files_ext (external)</button><div id="dropOut"></div></div>
+    <div>
+      <div class="card"><b>🔑 Grants</b> (tick to GRANT, untick to REVOKE)<table class="gm" id="grants"></table><div class="mono" id="grantSql" style="margin-top:6px;font-size:12.5px;min-height:24px"></div>
+        <div class="toggle"><input type="checkbox" id="rowF"> Row filter: analysts see only their own region</div>
+        <div class="toggle"><input type="checkbox" id="colM"> Column mask: phone & customer_id hidden unless in <code>pii_readers</code></div></div>
+      <div class="card"><b>👤 Run as…</b><div class="persona chips" id="who"></div>
+        <button class="btn go" id="ucSel">▶ SELECT * FROM payflow_prod.silver.customers</button><button class="btn" id="ucMod">✏️ UPDATE … SET city='Noida'</button>
+        <div id="ucOut"></div><div class="tw" id="ucRes" style="margin-top:6px"></div></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card"><b>🧬 Lineage</b> (click a node to see its upstream & downstream)<svg id="lin" viewBox="0 0 760 300"></svg><div id="linOut"></div></div>
+    <div class="card"><b>🕵️ Audit log</b> <code style="font-size:13px">system.access.audit</code><div class="audit" id="audit">-- every query you run above appears here --</div>
+      <div class="frm" style="margin-top:8px">👑 <b>Ownership</b>: each object has one owner (a group, not a person), who can grant on it. Use <code>ALTER TABLE … OWNER TO data_platform_admins</code> so access survives people leaving.</div></div>
+  </div>
+</section>
+
+<!-- 7 PERF -->
+<section class="tab" id="t7">
+  <span class="mod">MODULE 5 · Delta performance optimization</span>
+  <h2>⑦ Make the slow query fast and prove it</h2>
+  <div class="def">📖 Delta stores <b>min/max statistics</b> for each file. When the query filter can't match a file's range, Spark <b>skips</b> it (<b>data skipping</b>, enabled by <b>predicate pushdown</b>). <b>Many small files</b> = slow (open overhead), and <b>OPTIMIZE</b> compacts them. <b>Liquid clustering</b> co-locates similar rows so ranges become narrow and most files are skipped.</div>
+  <div class="ana">📚 Analogy: finding one book in a library. Small files = 96 tiny boxes to open. OPTIMIZE = 8 big boxes. Liquid clustering = shelves sorted by topic with labels on each shelf: you walk to one shelf.</div>
+  <div class="card"><b>🐢 The slow query from the dashboard:</b><div class="mono">SELECT bank, COUNT(*), AVG(duration_s)
+FROM payflow_prod.gold.fact_transactions
+WHERE merchant_id = 'M03' AND txn_date = '2026-11-22'
+GROUP BY bank;</div></div>
+  <div class="two">
+    <div class="card"><b>Table layout</b> <span id="layLbl" style="color:var(--or);font-weight:700"></span>
+      <div><button class="btn" id="opt">🧹 OPTIMIZE</button><button class="btn pur" id="lc">🧲 ALTER TABLE … CLUSTER BY (merchant_id, txn_date) + OPTIMIZE</button><button class="btn ghost" id="layReset">↺ back to small files</button></div>
+      <div class="toggle"><input type="checkbox" id="photon"> ⚡ Photon engine</div>
+      <div class="toggle"><input type="checkbox" id="cache"> 💾 Disk cache (2nd run of the same layout is cached)</div>
+      <button class="btn go" id="perfRun" style="font-size:17px">▶ Run query</button>
+      <div class="files" id="files"></div><div style="font-size:13px;color:var(--mut);margin-top:4px">🟧 read · ⬜ skipped by data skipping · hover a file for its min/max stats</div></div>
+    <div><div class="card"><b>🔍 EXPLAIN (physical plan)</b><div class="mono" id="plan" style="font-size:12.5px;min-height:150px">Run the query to see its plan…</div></div>
+      <div class="card"><b>📋 Optimization report</b><div class="bars" id="perfBars"></div><div class="tw" id="perfLog"></div></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><h3>🤝 Join strategies: how big is the smaller table?</h3><div class="chips" id="jsz"></div><div id="jstrat"></div></div>
+    <div class="card"><h3>🖥️ Compute selection</h3><div class="chips" id="cmp"></div><div id="cmpOut"></div></div>
+  </div>
+</section>
+
+<!-- 8 OUTCOMES -->
+<section class="tab" id="t8">
+  <h2>🎯 Day 2 outcomes: they tick themselves as you explore</h2>
+  <div id="outs"></div>
+  <div class="card" style="margin-top:12px"><b>🗺️ Where we are</b>
+    <div class="pipe"><div class="st okk">🥉 Bronze<small>Day 1</small></div><span class="arr">→</span><div class="st okk">🥈 Silver<small>Day 1</small></div><span class="arr">→</span><div class="st run">🥇 Gold star<small>Day 2</small></div><span class="arr">→</span><div class="st run">🔁 Lakeflow<small>Day 2</small></div><span class="arr">→</span><div class="st run">🔐 Unity Catalog<small>Day 2</small></div><span class="arr">→</span><div class="st">📊 SQL + Power BI + Jobs<small>Day 3 →</small></div></div></div>
+  <div class="disc">Teaching simulation: the data is a seeded synthetic PayFlow sample, and timings and plans are illustrative. No cluster is used. SQL/PySpark snippets reflect real Databricks syntax.</div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const NS='http://www.w3.org/2000/svg';function el(t,a,p,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.appendChild(e);return e}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));window.scrollTo(0,0)});
+const done={};const ALLK=['join','cte','window','kpi','p95','star','scd','goldt','lf','lffail','uc','mask','lineage','perf','joinstrat'];
+function mark(k){if(done[k])return;done[k]=true;$('progBar').style.width=(ALLK.filter(x=>done[x]).length/ALLK.length*100)+'%';outs()}
+function chipRow(id,items,cb,init){$(id).innerHTML=items.map((t,i)=>`<button class="chip" data-i="${i}">${esc(t)}</button>`).join('');const set=i=>[...$(id).children].forEach((x,k)=>x.classList.toggle('on',k===i));[...$(id).children].forEach(b=>b.onclick=()=>{set(+b.dataset.i);cb(+b.dataset.i)});if(init!=null){set(init);cb(init)}}
+function tbl(cols,rows,cls,calc){return `<table class="t"><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${rows.map((r,i)=>`<tr class="${cls?cls(r,i):''}" data-i="${i}">${cols.map(c=>r[c]==null?`<td class="nul">null</td>`:`<td class="${calc===c?'calc':''}">${esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`}
+function bars(rows,lab,val,fmt,col){const mx=Math.max(...rows.map(r=>r[val]))||1;return rows.map(r=>`<div class="b"><span>${esc(r[lab])}</span><div class="tr"><i style="width:${r[val]/mx*100}%;background:${col||'var(--blue)'}"></i></div><b>${fmt?fmt(r[val]):r[val]}</b></div>`).join('')}
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');const pct=n=>n.toFixed(1)+'%';
+const group=(rows,k)=>rows.reduce((m,r)=>{const key=typeof k==='function'?k(r):r[k];(m[key]=m[key]||[]).push(r);return m},{});
+
+/* ===== SEEDED PAYFLOW DATA ===== */
+let seed=20261124;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const pick=a=>a[Math.floor(rnd()*a.length)];
+const BANK={B1:['HDFC',.05],B2:['ICICI',.09],B3:['SBI',.24],B4:['Axis',.12]};
+const MERCH={M01:'BookMart',M02:'QuickFood',M03:'TravelGo',M04:'PharmaPlus'};
+const CUST={C01:['Asha','Delhi','North','98100 11111'],C02:['Ravi','Mumbai','West','98200 22222'],C03:['Meera','Pune','West','98300 33333'],C04:['John','Bengaluru','South','98400 44444'],C05:['Lina','Chennai','South','98500 55555'],C06:['Arjun','Lucknow','North','98600 66666']};
+const METH=['UPI','UPI','UPI','UPI','Card','Card','NetBanking','Wallet'];const HRS=[8,9,10,11,11,12,12,13,13,13,14,15,16,17,18,19,19,20,20,21,22];
+const TX=[...Array(80)].map((_,i)=>{const b=pick(Object.keys(BANK)),day=20+Math.floor(i/20),h=pick(HRS),st=rnd()<BANK[b][1]?'FAILED':'SUCCESS';let d=+(1+rnd()*2.6+(b==='B3'?0.9:0)).toFixed(1);if(rnd()<.07)d=+(7+rnd()*12).toFixed(1);
+ return{txn_id:'T'+(2001+i),customer_id:pick(Object.keys(CUST)),merchant_id:pick(Object.keys(MERCH)),bank_id:b,bank:BANK[b][0],method:pick(METH),day:'2026-11-'+day,hour:h,amount:Math.round(100+rnd()**2*4900),status:st,duration_s:d,refunded:st==='SUCCESS'&&rnd()<.09}});
+const pctl=(arr,p)=>{const s=[...arr].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.ceil(p/100*s.length)-1)]};
+
+/* ===== 1 JOINS ===== */
+const JL=[{txn_id:'T1',merchant_id:'M01',amount:500},{txn_id:'T2',merchant_id:'M02',amount:300},{txn_id:'T3',merchant_id:'M01',amount:800},{txn_id:'T4',merchant_id:'M09',amount:999},{txn_id:'T5',merchant_id:'M03',amount:450}];
+const JR=[{merchant_id:'M01',merchant:'BookMart'},{merchant_id:'M02',merchant:'QuickFood'},{merchant_id:'M03',merchant:'TravelGo'},{merchant_id:'M04',merchant:'PharmaPlus'}];
+const JT=[['INNER',[0,1,0],'Only matching rows. T4 (unknown M09) and M04 (no sales) both disappear.'],['LEFT',[1,1,0],'All transactions are kept; T4 gets merchant = null. The usual choice for enriching facts.'],['RIGHT',[0,1,1],'All merchants are kept, including M04 with no sales (null txn).'],['FULL OUTER',[1,1,1],'Everything from both sides. Useful for reconciliation reports.'],['LEFT SEMI',[0,1,0,'semi'],'Transactions whose merchant EXISTS. Only left columns, never duplicates rows. Like WHERE … IN.'],['LEFT ANTI',[1,0,0,'anti'],'Transactions with NO matching merchant: the orphan finder 🕵️. A must-have data-quality check.']];
+const jseen=new Set();
+function venn(r){const s=$('venn');s.innerHTML='';const C='#1f5fbf',W='#fff';
+ const d=el('defs',{},s);const cp=el('clipPath',{id:'cl'},d);el('circle',{cx:150,cy:110,r:85},cp);
+ el('circle',{cx:150,cy:110,r:85,fill:r[0]?C:W,stroke:'#0b2545','stroke-width':2},s);el('circle',{cx:250,cy:110,r:85,fill:r[2]?C:W,stroke:'#0b2545','stroke-width':2},s);
+ el('circle',{cx:250,cy:110,r:85,fill:r[1]?'#7a3fc4':W,'clip-path':'url(#cl)'},s);el('circle',{cx:150,cy:110,r:85,fill:'none',stroke:'#0b2545','stroke-width':2},s);el('circle',{cx:250,cy:110,r:85,fill:'none',stroke:'#0b2545','stroke-width':2},s);
+ el('text',{x:105,y:115,'font-size':15,'font-weight':700,fill:r[0]?'#fff':'#0b2545','text-anchor':'middle'},s,'transactions');el('text',{x:295,y:115,'font-size':15,'font-weight':700,fill:r[2]?'#fff':'#0b2545','text-anchor':'middle'},s,'merchants');
+ el('text',{x:200,y:115,'font-size':13,'font-weight':700,fill:r[1]?'#fff':'#0b2545','text-anchor':'middle'},s,'match');el('text',{x:200,y:222,'font-size':14,fill:'#5d6778','text-anchor':'middle'},s,r[3]?`(${r[3]}: only left-table columns)`:'')}
+function doJoin(i){const[t,r]=JT[i];venn(r);const typ=r[3];
+ $('jsql').textContent=`SELECT ${typ?'t.*':'t.txn_id, t.amount, m.merchant_id AS m_id, m.merchant'}\nFROM transactions t\n${t} JOIN merchants m\n  ON t.merchant_id = m.merchant_id;`;
+ let rows=[];const match=(l)=>JR.find(m=>m.merchant_id===l.merchant_id);
+ if(typ==='semi')rows=JL.filter(match);else if(typ==='anti')rows=JL.filter(l=>!match(l));
+ else{JL.forEach(l=>{const m=match(l);if(m)rows.push({txn_id:l.txn_id,amount:l.amount,m_id:m.merchant_id,merchant:m.merchant});else if(r[0])rows.push({txn_id:l.txn_id,amount:l.amount,m_id:null,merchant:null})});
+  if(r[2])JR.filter(m=>!JL.some(l=>l.merchant_id===m.merchant_id)).forEach(m=>rows.push({txn_id:null,amount:null,m_id:m.merchant_id,merchant:m.merchant}))}
+ const cols=typ?['txn_id','merchant_id','amount']:['txn_id','amount','m_id','merchant'];
+ $('jRes').innerHTML=tbl(cols,rows,r=>Object.values(r).includes(null)?'bad':'new');$('jcount').textContent=`${rows.length} rows`;
+ $('jL').innerHTML=tbl(['txn_id','merchant_id','amount'],JL,l=>JR.some(m=>m.merchant_id===l.merchant_id)?'':'bad');$('jR').innerHTML=tbl(['merchant_id','merchant'],JR,m=>JL.some(l=>l.merchant_id===m.merchant_id)?'':'bad');
+ $('jnote').innerHTML=`<div class="out info">💡 ${JT[i][2]}</div>`;jseen.add(i);if(jseen.size>=4&&jseen.has(5))mark('join')}
+chipRow('jt',JT.map(x=>x[0]+' JOIN'),doJoin,0);
+const CTE=[[`WITH merchant_daily AS (\n  SELECT day, merchant, SUM(amount) AS revenue\n  FROM silver.payments\n  WHERE status = 'SUCCESS'\n  GROUP BY day, merchant\n)`,'merchant_daily',()=>{const g=group(TX.filter(t=>t.status==='SUCCESS'),t=>t.day+'|'+t.merchant_id);return Object.entries(g).map(([k,v])=>({day:k.split('|')[0],merchant:MERCH[k.split('|')[1]],revenue:v.reduce((a,b)=>a+b.amount,0)})).sort((a,b)=>a.day.localeCompare(b.day)||b.revenue-a.revenue)},['day','merchant','revenue']],
+ [`, ranked AS (\n  SELECT *, RANK() OVER (PARTITION BY day\n                         ORDER BY revenue DESC) AS rk\n  FROM merchant_daily\n)`,'ranked',rows=>{const g=group(rows,'day');return Object.values(g).flatMap(v=>v.map((r,i)=>({...r,rk:i+1})))},['day','merchant','revenue','rk']],
+ [`SELECT day, merchant AS top_merchant, revenue\nFROM ranked\nWHERE rk = 1\nORDER BY day;`,'final result',rows=>rows.filter(r=>r.rk===1),['day','merchant','revenue']]];
+let cn=0;function cte(){let rows=null;for(let i=0;i<cn;i++)rows=CTE[i][2](rows);$('cteSql').innerHTML=cn?CTE.slice(0,cn).map((c,i)=>`<span class="${i===cn-1?'k':''}">${esc(c[0])}</span>`).join('\n'):'-- press "Add next CTE step"';
+ $('cteLbl').textContent=cn?`Output of: ${CTE[cn-1][1]}`:'';$('cteRes').innerHTML=cn?tbl(CTE[cn-1][3],rows,r=>r.rk===1&&cn===2?'hl':''):'';$('cteNext').disabled=cn>=3;if(cn===3)mark('cte')}
+$('cteNext').onclick=()=>{cn++;cte()};$('cteReset').onclick=()=>{cn=0;cte()};cte();
+
+/* ===== 2 WINDOWS ===== */
+const W=[['Asha','Nov 20',500],['Asha','Nov 21',1200],['Asha','Nov 22',500],['Asha','Nov 23',800],['Ravi','Nov 20',300],['Ravi','Nov 21',300],['Ravi','Nov 22',900],['Ravi','Nov 23',300],['Ravi','Nov 24',1500]].map(([c,d,a],i)=>({txn_id:'T'+(i+1),customer:c,day:d,amount:a}));
+const WF=[['ROW_NUMBER','ROW_NUMBER() OVER (PARTITION BY customer ORDER BY amount DESC)','rank','Unique 1,2,3… Ties get different numbers (arbitrary). Use it to pick "the latest record per key" when deduping.'],
+ ['RANK','RANK() OVER (PARTITION BY customer ORDER BY amount DESC)','rank','Ties share a rank and then a gap: 1,2,2,4. Like the Olympics: two silvers, no bronze.'],
+ ['DENSE_RANK','DENSE_RANK() OVER (PARTITION BY customer ORDER BY amount DESC)','rank','Ties share a rank with no gap: 1,2,2,3. Good for "top-3 distinct amounts".'],
+ ['Running total','SUM(amount) OVER (PARTITION BY customer ORDER BY day\n  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)','run','Cumulative spend so far. The frame grows row by row.'],
+ ['LAG (previous)','LAG(amount, 1) OVER (PARTITION BY customer ORDER BY day)','lag','The previous row\'s value. amount − LAG(amount) = day-over-day change. The first row has no previous one → null.'],
+ ['3-day moving avg','AVG(amount) OVER (PARTITION BY customer ORDER BY day\n  ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)','mov','Smooths spikes. A sliding frame of up to 3 rows.']];
+let wi=0,wsel=null,wrows=[];
+function win(){const f=WF[wi],part=$('wpart').checked,kind=f[2];const sql=part?f[1]:f[1].replace('PARTITION BY customer ','');
+ $('wsql').textContent=`SELECT txn_id, customer, day, amount,\n  ${sql} AS result\nFROM payments;`;
+ const parts=part?group(W,'customer'):{all:W};wrows=[];
+ Object.values(parts).forEach(rows=>{const ord=kind==='rank'?[...rows].sort((a,b)=>b.amount-a.amount):[...rows].sort((a,b)=>a.day.localeCompare(b.day)||a.txn_id.localeCompare(b.txn_id));
+  ord.forEach((r,i)=>{let v,fr;
+   if(kind==='rank'){fr=ord.map((_,k)=>k);if(f[0]==='ROW_NUMBER')v=i+1;else if(f[0]==='RANK')v=ord.findIndex(x=>x.amount===r.amount)+1;else v=[...new Set(ord.map(x=>x.amount))].indexOf(r.amount)+1}
+   else if(kind==='run'){fr=ord.map((_,k)=>k).filter(k=>k<=i);v=ord.slice(0,i+1).reduce((a,b)=>a+b.amount,0)}
+   else if(kind==='lag'){fr=i?[i-1]:[];v=i?ord[i-1].amount:null}
+   else{fr=ord.map((_,k)=>k).filter(k=>k>=i-2&&k<=i);v=Math.round(fr.reduce((a,k)=>a+ord[k].amount,0)/fr.length)}
+   wrows.push({...r,result:v,_frame:fr.map(k=>ord[k].txn_id),_p:part?r.customer:'all'})})});
+ const sel=wrows.find(r=>r.txn_id===wsel);
+ $('wtab').innerHTML=tbl(['txn_id','customer','day','amount','result'],wrows,r=>sel?(r.txn_id===sel.txn_id?'hl':sel._frame.includes(r.txn_id)?'new':'dim'):'', 'result');
+ [...$('wtab').querySelectorAll('tr[data-i]')].forEach(tr=>{tr.style.cursor='pointer';const r=wrows[+tr.dataset.i];tr.style.borderLeft=`6px solid ${r._p==='Asha'?'#1f5fbf':r._p==='Ravi'?'#d9480f':'#7a3fc4'}`;tr.onclick=()=>{wsel=r.txn_id;win();mark('window')}});
+ $('wnote').innerHTML=`<div class="out info">💡 ${f[3]}</div>`+(sel?`<div class="out ok">🔎 Row <b>${sel.txn_id}</b> → result <b>${sel.result??'null'}</b> was computed from <b>${sel._frame.length?sel._frame.join(', '):'no rows (start of partition)'}</b> (🟩). Greyed rows are outside its window.</div>`:'<div class="out warn">👆 Click a row in the table.</div>')}
+chipRow('wf',WF.map(x=>x[0]),i=>{wi=i;win()},0);$('wpart').onchange=win;
+
+/* ===== 3 KPI LAB ===== */
+$('ntx').textContent=TX.length;const succ=TX.filter(t=>t.status==='SUCCESS');const kseen=new Set();
+const KQ=[['✅ Success rate',`SELECT\n  COUNT(*) AS total,\n  COUNT_IF(status = 'SUCCESS') AS success,\n  ROUND(100 * COUNT_IF(status = 'SUCCESS') / COUNT(*), 1)\n    AS success_rate_pct\nFROM silver.payments;`,()=>{const r=succ.length/TX.length*100;return `<div class="kpi"><div><b>${TX.length}</b>total</div><div><b style="color:var(--ok)">${succ.length}</b>success</div><div><b style="color:var(--bad)">${TX.length-succ.length}</b>failed</div><div><b>${pct(r)}</b>success rate</div></div>`},'COUNT_IF is conditional aggregation: count only the rows matching a condition.'],
+ ['🏦 Failure rate by bank',`SELECT bank,\n  COUNT(*) AS txns,\n  ROUND(100 * AVG(CASE WHEN status='FAILED'\n                       THEN 1 ELSE 0 END), 1) AS failure_pct\nFROM silver.payments\nGROUP BY bank\nORDER BY failure_pct DESC;`,()=>bars(Object.entries(group(TX,'bank')).map(([b,v])=>({b,v:v.filter(x=>x.status==='FAILED').length/v.length*100})).sort((a,c)=>c.v-a.v),'b','v',pct,'var(--bad)'),'AVG of a 0/1 CASE = a percentage. SBI stands out: a conversation to have with that bank!'],
+ ['🏪 Merchant volume',`SELECT merchant,\n  COUNT(*) AS txns,\n  SUM(amount) FILTER (WHERE status='SUCCESS') AS value\nFROM silver.payments\nGROUP BY merchant\nORDER BY value DESC;`,()=>bars(Object.entries(group(succ,'merchant_id')).map(([m,v])=>({m:MERCH[m],v:v.reduce((a,b)=>a+b.amount,0)})).sort((a,c)=>c.v-a.v),'m','v',inr,'var(--teal)'),'FILTER (WHERE …) is another conditional-aggregation form.'],
+ ['👤 Customer spending',`SELECT customer,\n  SUM(amount) AS spend,\n  ROUND(AVG(amount)) AS avg_ticket,\n  MODE(method) AS fav_method\nFROM silver.payments WHERE status='SUCCESS'\nGROUP BY customer;`,()=>tbl(['customer','spend','avg_ticket','fav_method'],Object.entries(group(succ,'customer_id')).map(([c,v])=>{const mm=group(v,'method');return{customer:CUST[c][0],spend:inr(v.reduce((a,b)=>a+b.amount,0)),avg_ticket:inr(v.reduce((a,b)=>a+b.amount,0)/v.length),fav_method:Object.entries(mm).sort((a,b)=>b[1].length-a[1].length)[0][0]}})),'Spending patterns help marketing (who to target) and fraud teams (what is normal for this customer).'],
+ ['↩️ Refund %',`SELECT merchant,\n  ROUND(100 * COUNT_IF(refunded) /\n        COUNT_IF(status='SUCCESS'), 1) AS refund_pct\nFROM silver.payments\nGROUP BY merchant;`,()=>bars(Object.entries(group(succ,'merchant_id')).map(([m,v])=>({m:MERCH[m],v:v.filter(x=>x.refunded).length/v.length*100})),'m','v',pct,'var(--gold)'),'The denominator matters: refunds only make sense over SUCCESSFUL payments.'],
+ ['🕐 Hourly trend',`SELECT HOUR(txn_ts) AS hr, COUNT(*) AS txns\nFROM silver.payments\nGROUP BY hr ORDER BY hr;`,()=>{const g=group(TX,'hour');const hs=[...Array(15)].map((_,k)=>k+8);const mx=Math.max(...hs.map(h=>(g[h]||[]).length));return `<b>Transactions per hour</b><div class="vbars">${hs.map(h=>`<div style="height:${((g[h]||[]).length/mx*100)}%"><span>${(g[h]||[]).length}</span></div>`).join('')}</div><div class="vlab">${hs.map(h=>`<span>${h}</span>`).join('')}</div>`},'Time-based analytics: HOUR(), DATE_TRUNC(\'hour\', ts) or window(ts, \'1 hour\'). Peaks at lunch and in the evening → plan bank capacity.'],
+ ['⏱️ P95 processing',`SELECT bank,\n  ROUND(AVG(duration_s), 1) AS avg_s,\n  approx_percentile(duration_s, 0.95) AS p95_s\nFROM silver.payments\nGROUP BY bank;`,()=>tbl(['bank','avg_s','p95_s'],Object.entries(group(TX,'bank')).map(([b,v])=>({bank:b,avg_s:(v.reduce((a,x)=>a+x.duration_s,0)/v.length).toFixed(1),p95_s:pctl(v.map(x=>x.duration_s),95)}))),'approx_percentile is fast on billions of rows (a sketch, ~1% error). See the explainer below the chart.'],
+ ['🏆 Top payment methods',`SELECT method, SUM(amount) AS value,\n  RANK() OVER (ORDER BY SUM(amount) DESC) AS rk\nFROM silver.payments WHERE status='SUCCESS'\nGROUP BY method;`,()=>bars(Object.entries(group(succ,'method')).map(([m,v])=>({m,v:v.reduce((a,b)=>a+b.amount,0)})).sort((a,c)=>c.v-a.v),'m','v',inr,'var(--pur)'),'A window function over an aggregate: rank after grouping.']];
+chipRow('kq',KQ.map(x=>x[0]),i=>{$('ksql').textContent=KQ[i][1];$('kres').innerHTML='⏳';setTimeout(()=>{$('kres').innerHTML=KQ[i][2]()},300);$('knote').innerHTML=`<div class="out info">💡 ${esc(KQ[i][3])}</div>`;kseen.add(i);if(kseen.size>=6)mark('kpi')},0);
+const DUR=TX.map(t=>t.duration_s),DMAX=Math.max(...DUR),avg=DUR.reduce((a,b)=>a+b,0)/DUR.length;
+$('strip').innerHTML=TX.map((t,i)=>`<i style="left:calc(${t.duration_s/DMAX*96}% + 4px);top:${22+(i*37%55)}px;background:${t.duration_s>6?'var(--bad)':'var(--blue)'}"></i>`).join('')+`<div class="mk" id="mkA" style="background:var(--gold);left:calc(${avg/DMAX*96}% + 8px)"></div><div class="lb" style="left:calc(${avg/DMAX*96}% + 12px);color:var(--gold)">avg ${avg.toFixed(1)}s</div><div class="mk" id="mkP" style="background:var(--pur)"></div><div class="lb" id="lbP" style="color:var(--pur);top:70px"></div>`;
+function p95(){const p=+$('pc').value,v=pctl(DUR,p),under=DUR.filter(d=>d<=v).length;$('pcV').textContent='P'+p;$('mkP').style.left=`calc(${v/DMAX*96}% + 8px)`;$('lbP').style.left=`calc(${v/DMAX*96}% + 12px)`;$('lbP').textContent=`P${p} = ${v}s`;
+ $('pcOut').innerHTML=`<div class="out ${p>=95?'ok':'info'}">${under} of ${DUR.length} payments (${Math.round(under/DUR.length*100)}%) finished within <b>${v}s</b>. The average says ${avg.toFixed(1)}s, but the slowest ${DUR.length-under} customers (🔴) waited up to ${DMAX}s.${p>=95?'\n✅ SLA statement: "95% of payments complete within '+v+'s".':''}</div>`;if(p>=95)mark('p95')}
+$('pc').oninput=p95;p95();
+
+/* ===== 4 GOLD STAR ===== */
+const custIds=Object.keys(CUST),merIds=Object.keys(MERCH),bankIds=Object.keys(BANK),days=[...new Set(TX.map(t=>t.day))];
+const DIMS={
+ dim_customer:{pos:[30,20],ddl:'customer_sk BIGINT GENERATED ALWAYS AS IDENTITY,\ncustomer_id STRING,  -- natural key from source\nname STRING, city STRING, region STRING,\nvalid_from DATE, valid_to DATE, is_current BOOLEAN',rows:()=>custIds.map((c,i)=>({customer_sk:i+1,customer_id:c,name:CUST[c][0],city:CUST[c][1],region:CUST[c][2],is_current:true})),note:'SCD Type 2 columns (valid_from / valid_to / is_current) keep history. See the demo below.'},
+ dim_merchant:{pos:[290,20],ddl:'merchant_sk BIGINT GENERATED ALWAYS AS IDENTITY,\nmerchant_id STRING, merchant_name STRING, category STRING',rows:()=>merIds.map((m,i)=>({merchant_sk:i+1,merchant_id:m,merchant_name:MERCH[m],category:['Retail','Food','Travel','Health'][i]})),note:'Descriptive attributes to slice by (category, name).'},
+ dim_bank:{pos:[30,300],ddl:'bank_sk BIGINT GENERATED ALWAYS AS IDENTITY,\nbank_id STRING, bank_name STRING',rows:()=>bankIds.map((b,i)=>({bank_sk:i+1,bank_id:b,bank_name:BANK[b][0]})),note:'Small and stable: a perfect broadcast-join candidate (tab ⑦).'},
+ dim_date:{pos:[290,300],ddl:'date_sk INT,   -- 20261120 (smart key)\ndate DATE, day_name STRING, week INT,\nmonth INT, is_weekend BOOLEAN, is_holiday BOOLEAN',rows:()=>days.map(d=>({date_sk:+d.replace(/-/g,''),date:d,day_name:new Date(d).toLocaleDateString('en',{weekday:'short'}),is_weekend:[0,6].includes(new Date(d).getDay())})),note:'Pre-computed calendar attributes, so no date math in every report.'},
+ fact_transactions:{pos:[150,150],ddl:'txn_id STRING,\ndate_sk INT, customer_sk BIGINT,\nmerchant_sk BIGINT, bank_sk BIGINT,  -- FKs to dims\nmethod STRING, amount DECIMAL(12,2),\nstatus STRING, duration_s DOUBLE\n-- grain: ONE ROW PER TRANSACTION',rows:()=>TX.slice(0,12).map(t=>({txn_id:t.txn_id,date_sk:+t.day.replace(/-/g,''),customer_sk:custIds.indexOf(t.customer_id)+1,merchant_sk:merIds.indexOf(t.merchant_id)+1,bank_sk:bankIds.indexOf(t.bank_id)+1,amount:t.amount,status:t.status,duration_s:t.duration_s})),note:'Narrow and long: numbers plus keys. The GRAIN (one row per transaction) is the first decision in any fact table.'},
+ fact_refunds:{pos:[300,160],ddl:'refund_id STRING, txn_id STRING,\ndate_sk INT, customer_sk BIGINT, merchant_sk BIGINT,\nrefund_amount DECIMAL(12,2), reason STRING',rows:()=>TX.filter(t=>t.refunded).map((t,i)=>({refund_id:'R'+(i+1),txn_id:t.txn_id,merchant_sk:merIds.indexOf(t.merchant_id)+1,refund_amount:t.amount,reason:pick(['Cancelled','Duplicate','Damaged'])})),note:'A second fact sharing the same (conformed) dimensions, so refunds and sales can be compared by merchant and date.'}};
+const sseen=new Set();
+function star(hl){const s=$('star');s.innerHTML='';const c=k=>{const[x,y]=DIMS[k].pos;return[x+60,y+30]};
+ ['dim_customer','dim_merchant','dim_bank','dim_date'].forEach(k=>{const[a,b]=c(k),[fx,fy]=c('fact_transactions');el('line',{x1:a,y1:b,x2:fx,y2:fy,stroke:'#b7791f','stroke-width':3},s)});
+ [['dim_customer','fact_refunds'],['dim_merchant','fact_refunds'],['dim_date','fact_refunds']].forEach(([k,f])=>{const[a,b]=c(k),[fx,fy]=c(f);el('line',{x1:a,y1:b,x2:fx,y2:fy,stroke:'#c3ccd9','stroke-width':2,'stroke-dasharray':'5 4'},s)});
+ for(const k in DIMS){const[x,y]=DIMS[k].pos,f=k.startsWith('fact');const g=el('g',{style:'cursor:pointer'},s);el('rect',{x,y,width:120,height:60,rx:10,fill:f?'#b7791f':'#0b2545',stroke:hl===k?'#d9480f':'none','stroke-width':5},g);el('text',{x:x+60,y:y+28,'text-anchor':'middle','font-size':13,'font-weight':800,fill:'#fff'},g,k);el('text',{x:x+60,y:y+46,'text-anchor':'middle','font-size':11,fill:'#fff',opacity:.85},g,f?'⭐ fact':'dimension');
+  g.onclick=()=>{star(k);$('starLbl').textContent='gold.'+k;$('starDdl').textContent=`CREATE TABLE payflow_prod.gold.${k} (\n${DIMS[k].ddl}\n)${k.startsWith('fact')?' CLUSTER BY (date_sk, merchant_sk)':''};`;const rows=DIMS[k].rows();$('starTab').innerHTML=tbl(Object.keys(rows[0]),rows);$('starNote').innerHTML=`<div class="out info">💡 ${DIMS[k].note}</div>`;sseen.add(k);if(sseen.size>=4)mark('star')}}}
+star();
+let scdType=2,moved=false;const ASHA=TX.filter(t=>t.customer_id==='C01'&&t.status==='SUCCESS');
+function scd(){const rows=!moved?[{customer_sk:1,customer_id:'C01',name:'Asha',city:'Delhi',valid_from:'2025-01-01',valid_to:null,is_current:true}]:scdType===1?[{customer_sk:1,customer_id:'C01',name:'Asha',city:'Mumbai',valid_from:'2025-01-01',valid_to:null,is_current:true}]:[{customer_sk:1,customer_id:'C01',name:'Asha',city:'Delhi',valid_from:'2025-01-01',valid_to:'2026-11-21',is_current:false},{customer_sk:7,customer_id:'C01',name:'Asha',city:'Mumbai',valid_from:'2026-11-22',valid_to:null,is_current:true}];
+ $('scdDim').innerHTML=tbl(Object.keys(rows[0]),rows,r=>moved&&(r.customer_sk===7||scdType===1)?'new':moved&&!r.is_current?'dim':'');
+ $('scdSql').textContent=scdType===1?`-- SCD Type 1: overwrite, no history\nMERGE INTO gold.dim_customer t USING updates s\nON t.customer_id = s.customer_id\nWHEN MATCHED THEN UPDATE SET t.city = s.city;`:`-- SCD Type 2: close old row, insert new version\nMERGE INTO gold.dim_customer t USING updates s\nON t.customer_id = s.customer_id AND t.is_current\nWHEN MATCHED AND t.city <> s.city THEN\n  UPDATE SET is_current = false, valid_to = s.change_date - 1;\nINSERT INTO gold.dim_customer (customer_id, name, city, valid_from, is_current)\nSELECT customer_id, name, city, change_date, true FROM updates;\n-- (Lakeflow: APPLY CHANGES … STORED AS SCD TYPE 2)`;
+ const city=t=>!moved?'Delhi':scdType===1?'Mumbai':(t.day<'2026-11-22'?'Delhi':'Mumbai');const g=group(ASHA,city);
+ $('scdRep').innerHTML=bars(Object.entries(g).map(([c,v])=>({c,v:v.reduce((a,b)=>a+b.amount,0)})),'c','v',inr,'var(--pur)');
+ $('scdNote').innerHTML=!moved?'<div class="out info">Before the move, all of Asha\'s spend is in Delhi. Press "Apply the move".</div>':scdType===1?'<div class="out bad">⚠️ Type 1 rewrote history: purchases she made IN DELHI now report as Mumbai. Fine for typo fixes, wrong for regional sales analysis.</div>':'<div class="out ok">✅ Type 2 kept history: pre-move spend stays in Delhi (sk 1), post-move goes to Mumbai (sk 7). Facts loaded after 22 Nov point to sk 7. This is why we use surrogate keys!</div>';
+ if(moved&&scdType===2)mark('scd')}
+chipRow('scdT',['SCD Type 1 (overwrite)','SCD Type 2 (keep history)'],i=>{scdType=i+1;scd()},1);$('scdMove').onclick=()=>{moved=true;scd()};$('scdReset').onclick=()=>{moved=false;scd()};
+const GT=[['gold_daily_payment_metrics',[['Transaction value','SUM(amount) over SUCCESS rows'],['Volume','COUNT(*)'],['Success rate','COUNT_IF(status=\'SUCCESS\') / COUNT(*)'],['Refund %','COUNT_IF(refunded) / COUNT_IF(status=\'SUCCESS\')'],['P95 time','approx_percentile(duration_s, 0.95)']],()=>Object.entries(group(TX,'day')).map(([d,v])=>{const s=v.filter(x=>x.status==='SUCCESS');return{day:d,txns:v.length,value:inr(s.reduce((a,b)=>a+b.amount,0)),success_rate:pct(s.length/v.length*100),refund_pct:pct(s.filter(x=>x.refunded).length/s.length*100),p95_s:pctl(v.map(x=>x.duration_s),95)}})],
+ ['gold_bank_performance',[['Failure rate','COUNT_IF(status=\'FAILED\') / COUNT(*)'],['Avg time','AVG(duration_s)'],['P95 time','approx_percentile(duration_s, 0.95)'],['Share of volume','COUNT(*) / SUM(COUNT(*)) OVER ()']],()=>{const tot=TX.length;return Object.entries(group(TX,'bank')).map(([b,v])=>({bank:b,txns:v.length,failure_pct:pct(v.filter(x=>x.status==='FAILED').length/v.length*100),avg_s:(v.reduce((a,x)=>a+x.duration_s,0)/v.length).toFixed(1),p95_s:pctl(v.map(x=>x.duration_s),95),share:pct(v.length/tot*100)}))}]];
+const gseen=new Set();chipRow('gt',GT.map(x=>'🥇 '+x[0]),i=>{const rows=GT[i][2]();$('gdef').innerHTML='<b>📏 KPI definitions (agreed once, used everywhere)</b>'+GT[i][1].map(([n,f])=>`<div class="frm"><b>${n}</b> = <code>${esc(f)}</code></div>`).join('')+'<div class="out warn">⚠️ If Finance and Ops compute "success rate" differently, dashboards disagree. Gold tables lock the definition in one place.</div>';$('gtab').innerHTML=tbl(Object.keys(rows[0]),rows);gseen.add(i);if(gseen.size===2)mark('goldt')},0);
+
+/* ===== 5 LAKEFLOW ===== */
+const EXP=[['valid_txn_id','txn_id IS NOT NULL','fail','critical'],['positive_amount','amount > 0','drop','invalid'],['has_bank_code','bank_code IS NOT NULL','warn','minor']];
+const ACT={warn:'',drop:' ON VIOLATION DROP ROW',fail:' ON VIOLATION FAIL UPDATE'};
+const BATCHES=[['📦 day1.json · 6 clean rows',6,{}],['📦 day2.json · 5 rows: 2 negative amounts, 1 missing bank code',5,{positive_amount:2,has_bank_code:1}],['📦 day3.json · 4 rows: 1 null txn_id ☠️',4,{valid_txn_id:1}]];
+let lf;function lfInit(){lf={landed:[],bronze:[],silverOff:0,silver:0,gold:0,metrics:{},log:[],updates:0};EXP.forEach(e=>lf.metrics[e[0]]={passed:0,failed:0})}lfInit();
+function lfCode(){$('lfSql').innerHTML=esc(`-- 🥉 Bronze: streaming table, reads only NEW files\nCREATE OR REFRESH STREAMING TABLE bronze_payments\nAS SELECT *, _metadata.file_path AS _source_file\nFROM STREAM read_files('abfss://raw@payflowlake…/payments/', format => 'json');\n\n-- 🥈 Silver: streaming table with expectations\nCREATE OR REFRESH STREAMING TABLE silver_payments (\n`)+EXP.map(e=>`  CONSTRAINT ${e[0]} EXPECT (${esc(e[1])})<span class="k">${ACT[e[2]]}</span>`).join(',\n')+esc(`\n) AS SELECT txn_id, upper(trim(status)) AS status,\n          CAST(amount AS DOUBLE) AS amount, bank_code\n   FROM STREAM(bronze_payments);\n\n-- 🥇 Gold: materialized view, kept fresh automatically\nCREATE OR REFRESH MATERIALIZED VIEW gold_daily_payment_metrics\nAS SELECT date(txn_ts) AS day, COUNT(*) AS txns,\n          COUNT_IF(status='SUCCESS')/COUNT(*) AS success_rate\n   FROM silver_payments GROUP BY 1;`)}
+function lfExpUI(){$('lfExp').innerHTML=EXP.map((e,i)=>`<div class="exp"><span><b>${e[0]}</b> <code style="font-size:12px">${esc(e[1])}</code><br><small style="color:var(--mut)">${e[3]} violation</small></span><select data-i="${i}">${['warn','drop','fail'].map(a=>`<option value="${a}" ${a===e[2]?'selected':''}>${{warn:'⚠️ warn (keep row)',drop:'🗑️ drop row',fail:'🛑 fail update'}[a]}</option>`).join('')}</select></div>`).join('');
+ $('lfExp').querySelectorAll('select').forEach(s=>s.onchange=()=>{EXP[+s.dataset.i][2]=s.value;lfCode()})}
+const NODES=[['bronze_payments','streaming table'],['silver_payments','streaming table'],['gold_daily_payment_metrics','materialized view']];
+function lfDag(st){$('lfDag').innerHTML=NODES.map((n,i)=>`${i?'<span class="arr">→</span>':''}<div class="st ${st?st[i]||'':''}">${['🥉','🥈','🥇'][i]} ${n[0]}<small>${n[1]}</small></div>`).join('')}
+function lfUI(){$('lfBatches').innerHTML=BATCHES.map((b,i)=>`<button class="chip ${lf.landed.includes(i)?'on':''}" data-i="${i}">${esc(b[0])}</button>`).join('');
+ $('lfBatches').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const i=+c.dataset.i;if(!lf.landed.includes(i)){lf.landed.push(i);lfUI()}});
+ $('lfKpi').innerHTML=`<div><b>${lf.bronze.reduce((a,i)=>a+BATCHES[i][1],0)}</b>bronze rows</div><div><b>${lf.silver}</b>silver rows</div><div><b>${lf.gold}</b>rows in gold MV input</div><div><b>${lf.updates}</b>updates</div>`;
+ $('lfLog').innerHTML=lf.log.length?tbl(['timestamp','level','event_type','message'],[...lf.log].reverse(),r=>r.level==='ERROR'?'bad':r.level==='WARN'?'hl':''):'<div style="padding:10px;color:var(--mut)">empty: start an update</div>'}
+let clock=0;const ts=()=>`02:0${Math.floor(clock/60)}:${String(clock++%60).padStart(2,'0')}`;const LOG=(level,type,msg)=>lf.log.push({timestamp:ts(),level,event_type:type,message:msg});
+$('lfRun').onclick=async()=>{$('lfRun').disabled=true;lf.updates++;LOG('INFO','create_update',`Update #${lf.updates} started`);const st=['','',''];
+ st[0]='run';lfDag(st);lfUI();await sleep(700);const newB=lf.landed.filter(i=>!lf.bronze.includes(i));newB.forEach(i=>lf.bronze.push(i));
+ LOG('INFO','flow_progress',`bronze_payments: ${newB.length?newB.reduce((a,i)=>a+BATCHES[i][1],0)+' new rows from '+newB.length+' new file(s)':'no new files, 0 rows read'} (incremental)`);st[0]='okk';st[1]='run';lfDag(st);lfUI();await sleep(800);
+ const todo=lf.bronze.slice(lf.silverOff);let failed=null,added=0,warns=[],drops=0,adv=0;const md={};EXP.forEach(e=>md[e[0]]={passed:0,failed:0});
+ for(const bi of todo){const[name,n,v]=BATCHES[bi];const fe=EXP.find(e=>e[2]==='fail'&&v[e[0]]);if(fe){failed=[fe,name];break}
+  let keep=n;EXP.forEach(e=>{const bad=v[e[0]]||0;md[e[0]].failed+=bad;md[e[0]].passed+=n-bad;if(e[2]==='drop'){keep-=bad;drops+=bad}else if(e[2]==='warn'&&bad)warns.push(`${e[0]}: ${bad} row(s)`)});added+=keep;adv++}
+ if(!failed){lf.silverOff+=adv;EXP.forEach(e=>{lf.metrics[e[0]].passed+=md[e[0]].passed;lf.metrics[e[0]].failed+=md[e[0]].failed})}
+ if(failed){st[1]='fail';st[2]='skip';lfDag(st);LOG('ERROR','flow_progress',`silver_payments FAILED: expectation '${failed[0][0]}' violated in ${failed[1].split(' ')[1]}. Update stopped and nothing was committed (atomic).`);LOG('INFO','update_progress','gold_daily_payment_metrics SKIPPED (upstream failed)');
+  $('lfOut').innerHTML=`<div class="out bad">🛑 Critical violation: <b>${failed[0][0]}</b>. Silver did NOT commit the bad batch and Gold was not refreshed, so dashboards still show the last good data.\n🔧 Failure handling: fix the source (or change the action), then run again. Lakeflow resumes from its checkpoint and retries all ${todo.length} unprocessed file(s).</div>`;mark('lffail')}
+ else{lf.silver+=added;if(warns.length)LOG('WARN','flow_progress','Expectation warnings (rows kept): '+warns.join(', '));if(drops)LOG('INFO','flow_progress',`positive_amount dropped ${drops} row(s)`);LOG('INFO','flow_progress',`silver_payments: +${added} rows`);
+  st[1]='okk';st[2]='run';lfDag(st);lfUI();await sleep(700);lf.gold=lf.silver;st[2]='okk';lfDag(st);LOG('INFO','flow_progress','gold_daily_payment_metrics refreshed (incremental MV refresh)');LOG('INFO','update_progress',`Update #${lf.updates} COMPLETED`);
+  $('lfOut').innerHTML=`<div class="out ok">✅ Update completed. ${added} rows added to silver${drops?`, ${drops} dropped`:''}${warns.length?`, ⚠️ warnings recorded: ${warns.join(', ')}`:''}.\n📊 Quality metrics so far: `+EXP.map(e=>`${e[0]} ${lf.metrics[e[0]].passed}✓/${lf.metrics[e[0]].failed}✗`).join(' · ')+`</div>`;if(lf.updates>=2&&lf.silver>0)mark('lf')}
+ lfUI();$('lfRun').disabled=false};
+$('lfReset').onclick=()=>{lfInit();lfDag();lfUI();$('lfOut').innerHTML=''};lfCode();lfExpUI();lfDag();lfUI();
+
+/* ===== 6 UNITY CATALOG ===== */
+const TREE=[['📚 payflow_prod','catalog','owner: data_platform_admins · one catalog per environment (prod/dev)'],['  📁 bronze','schema','raw ingested tables'],['    📄 bronze.payments','managed','Managed: UC owns the files (in the metastore/catalog storage location).'],['    🔗 bronze.raw_files_ext','external','External: data lives at abfss://raw@payflowlake…/landing/ and UC only stores metadata. Registered via an EXTERNAL LOCATION + storage credential.'],['  📁 silver','schema','clean data'],['    📄 silver.customers','managed','Contains PII (phone). Owner: data_engineers.'],['    📄 silver.payments','managed','Clean transactions.'],['  📁 gold','schema','business-ready star schema'],['    📄 gold.fact_transactions','managed','Star schema fact.'],['    📄 gold.daily_metrics','managed','KPIs read by Power BI.']];
+$('ucTree').innerHTML=TREE.map((t,i)=>`<div data-i="${i}" style="white-space:pre">${esc(t[0])} <small style="color:var(--mut)">${t[1]}</small></div>`).join('');
+$('ucTree').querySelectorAll('div').forEach(d=>d.onclick=()=>{$('ucTree').querySelectorAll('div').forEach(x=>x.classList.toggle('on',x===d));const t=TREE[+d.dataset.i];$('ucInfo').innerHTML=`<div class="out info"><b>${esc(t[0].trim())}</b> (${t[1]})\n${esc(t[2])}</div>`});
+const dseen=new Set();$('dropM').onclick=()=>{$('dropOut').innerHTML='<div class="out bad">🗑️ Managed table: metadata AND data files deleted (recoverable with UNDROP for 7 days). UC fully owns its lifecycle.</div>';dseen.add(1)};
+$('dropE').onclick=()=>{$('dropOut').innerHTML='<div class="out warn">🔗 External table: only the metadata was removed. The files in ADLS are untouched, so other tools can still read them.</div>';dseen.add(2)};
+const PRIN=['data_engineers','analysts_north','sp-powerbi','interns'];const PRIV=['USE CATALOG','USE SCHEMA','SELECT','MODIFY'];
+const G={data_engineers:[1,1,1,1],analysts_north:[1,1,1,0],'sp-powerbi':[1,0,0,0],interns:[0,0,0,0]};
+function grants(){$('grants').innerHTML=`<tr><th>principal</th>${PRIV.map(p=>`<th>${p}</th>`).join('')}</tr>`+PRIN.map(p=>`<tr><td>${p==='sp-powerbi'?'🤖 ':'👥 '}${p}</td>${PRIV.map((v,k)=>`<td><input type="checkbox" data-p="${p}" data-k="${k}" ${G[p][k]?'checked':''}></td>`).join('')}</tr>`).join('');
+ $('grants').querySelectorAll('input').forEach(c=>c.onchange=()=>{const p=c.dataset.p,k=+c.dataset.k;G[p][k]=c.checked?1:0;const obj=k===0?'CATALOG payflow_prod':k===1?'SCHEMA payflow_prod.silver':'TABLE payflow_prod.silver.customers';$('grantSql').textContent=`${c.checked?'GRANT':'REVOKE'} ${PRIV[k]} ON ${obj} ${c.checked?'TO':'FROM'} \`${p}\`;`})}
+grants();
+const WHO=[['👩‍💻 Priya (data_engineers, pii_readers)','data_engineers',true,null],['📊 Karan (analysts_north)','analysts_north',false,'North'],['🤖 sp-powerbi','sp-powerbi',false,null],['🧑‍🎓 Intern (interns)','interns',false,null]];let wh=0;
+chipRow('who',WHO.map(w=>w[0]),i=>{wh=i},0);
+$('rowF').onchange=()=>$('grantSql').textContent=$('rowF').checked?`CREATE FUNCTION payflow_prod.sec.region_filter(region STRING)\nRETURN is_account_group_member('data_engineers')\n    OR (is_account_group_member('analysts_north') AND region = 'North');\nALTER TABLE silver.customers SET ROW FILTER sec.region_filter ON (region);`:'ALTER TABLE silver.customers DROP ROW FILTER;';
+$('colM').onchange=()=>$('grantSql').textContent=$('colM').checked?`CREATE FUNCTION payflow_prod.sec.mask_pii(v STRING)\nRETURN CASE WHEN is_account_group_member('pii_readers') THEN v\n            ELSE '***' || right(v, 2) END;\nALTER TABLE silver.customers ALTER COLUMN phone SET MASK sec.mask_pii;\nALTER TABLE silver.customers ALTER COLUMN customer_id SET MASK sec.mask_pii;`:'ALTER TABLE silver.customers ALTER COLUMN phone DROP MASK;';
+let aud=[];const useen=new Set();
+function audit(p,a,ok,why){aud.push(`<span class="${ok?'a':'d'}">2026-11-24 09:${String(10+aud.length).padStart(2,'0')}  ${p.padEnd(15)} ${a.padEnd(7)} silver.customers  ${ok?'ALLOWED':'DENIED: '+why}</span>`);$('audit').innerHTML=aud.slice().reverse().join('\n')}
+function ucRun(mod){const[label,p,pii,region]=WHO[wh],g=G[p];const need=mod?[0,1,3]:[0,1,2];const miss=need.find(k=>!g[k]);
+ if(miss!=null){$('ucRes').innerHTML='';$('ucOut').innerHTML=`<div class="out bad">🚫 PERMISSION_DENIED: User does not have ${PRIV[miss]} on ${miss===0?'Catalog payflow_prod':miss===1?'Schema payflow_prod.silver':'Table payflow_prod.silver.customers'}.\n💡 All three doors are needed: USE CATALOG → USE SCHEMA → ${mod?'MODIFY':'SELECT'}.${p==='sp-powerbi'?'\n🤖 Fix it in the grid: Power BI refreshes will fail until the service principal gets USE SCHEMA + SELECT.':''}</div>`;audit(p,mod?'UPDATE':'SELECT',false,PRIV[miss]);useen.add('deny');return}
+ audit(p,mod?'UPDATE':'SELECT',true);useen.add(p);
+ if(mod){$('ucRes').innerHTML='';$('ucOut').innerHTML='<div class="out ok">✅ 1 row updated (MODIFY granted).</div>';return}
+ let rows=custIds.map(c=>({customer_id:c,name:CUST[c][0],phone:CUST[c][3],city:CUST[c][1],region:CUST[c][2]}));let notes=[];
+ if($('rowF').checked&&p!=='data_engineers'){rows=rows.filter(r=>r.region===region);notes.push(`🔽 Row filter: ${rows.length} of 6 rows visible${region?' (region = '+region+')':''}`)}
+ if($('colM').checked&&!pii){rows=rows.map(r=>({...r,phone:'***'+r.phone.slice(-2),customer_id:'***'+r.customer_id.slice(-2)}));notes.push('🎭 Column mask: phone and customer_id masked (not in pii_readers)')}
+ $('ucOut').innerHTML=`<div class="out ok">✅ Query allowed for ${esc(label)}.${notes.length?'\n'+notes.join('\n'):'\n(No row filter / mask active: turn them on above and compare personas.)'}</div>`;$('ucRes').innerHTML=tbl(['customer_id','name','phone','city','region'],rows);
+ if(notes.length===2||(notes.length&&$('rowF').checked&&$('colM').checked))mark('mask');if(useen.has('deny')&&useen.size>=3)mark('uc')}
+$('ucSel').onclick=()=>ucRun(false);$('ucMod').onclick=()=>ucRun(true);
+const LN={raw:[20,40,'📂 ADLS raw files'],bp:[20,150,'🥉 bronze.payments'],bc:[20,240,'🥉 bronze.customers'],sp:[210,150,'🥈 silver.payments'],sc:[210,240,'🥈 silver.customers'],fact:[400,150,'🥇 fact_transactions'],dimc:[400,240,'🥇 dim_customer'],gm:[590,100,'🥇 daily_metrics'],pbi:[590,220,'📊 Power BI report']};
+const LE=[['raw','bp'],['raw','bc'],['bp','sp'],['bc','sc'],['sp','fact'],['sc','dimc'],['dimc','fact'],['fact','gm'],['gm','pbi'],['fact','pbi']];
+function lineage(sel){const s=$('lin');s.innerHTML='';const up=new Set(),dn=new Set();if(sel){const walk=(n,dir,set)=>LE.forEach(([a,b])=>{const[f,t]=dir?[a,b]:[b,a];if(f===n&&!set.has(t)){set.add(t);walk(t,dir,set)}});walk(sel,true,dn);walk(sel,false,up)}
+ const d=el('defs',{},s);const m=el('marker',{id:'ah',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'},d);el('path',{d:'M0,0L10,5L0,10z',fill:'#8a96a8'},m);
+ LE.forEach(([a,b])=>{const A=LN[a],B=LN[b];const on=sel&&((up.has(a)||a===sel)&&(up.has(b)||b===sel)||(dn.has(a)||a===sel)&&(dn.has(b)||b===sel));el('line',{x1:A[0]+150,y1:A[1]+20,x2:B[0],y2:B[1]+20,stroke:on?'#d9480f':'#c3ccd9','stroke-width':on?3:2,'marker-end':'url(#ah)'},s)});
+ for(const k in LN){const[x,y,t]=LN[k];const g=el('g',{style:'cursor:pointer'},s);el('rect',{x,y,width:150,height:40,rx:8,fill:k===sel?'#d9480f':up.has(k)?'#1f5fbf':dn.has(k)?'#7a3fc4':'#0b2545',opacity:sel&&k!==sel&&!up.has(k)&&!dn.has(k)?.3:1},g);el('text',{x:x+75,y:y+25,'text-anchor':'middle','font-size':12.5,'font-weight':700,fill:'#fff'},g,t);
+  g.onclick=()=>{lineage(k);$('linOut').innerHTML=`<div class="out info">🔵 <b>Upstream</b> (where it comes from): ${[...up].map(x=>LN[x][2]).join(', ')||'none'}\n🟣 <b>Downstream</b> (what breaks if it changes): ${[...dn].map(x=>LN[x][2]).join(', ')||'none'}</div>`;mark('lineage')}}}
+lineage();
+
+/* ===== 7 PERFORMANCE ===== */
+const MID=['M01','M02','M03','M04'],DTS=['20','21','22','23'];let layout='small',runs=[],lastLayout=null;
+function mkFiles(){if(layout==='small')return[...Array(96)].map((_,i)=>{const a=MID[i%4],b=MID[(i*3+1)%4];const ms=[a,b].sort();return{n:'part-'+String(i).padStart(3,'0'),mb:10,mn:'M01',mx:'M04',dmn:'20',dmx:'23'}});
+ if(layout==='opt')return[...Array(8)].map((_,i)=>({n:'part-opt-'+i,mb:120,mn:'M01',mx:'M04',dmn:'20',dmx:'23'}));
+ return MID.flatMap(m=>DTS.map(d=>({n:`${m}-${d}`,mb:60,mn:m,mx:m,dmn:d,dmx:d})))}
+function drawFiles(q){const F=mkFiles();$('files').style.gridTemplateColumns=`repeat(${layout==='small'?16:layout==='opt'?8:4},1fr)`;
+ $('files').innerHTML=F.map(f=>{const hit='M03'>=f.mn&&'M03'<=f.mx&&'22'>=f.dmn&&'22'<=f.dmx;return `<div class="f ${q?(hit?'read':'skip'):''}" title="${f.n}: merchant_id min=${f.mn} max=${f.mx} · txn_date min=11-${f.dmn} max=11-${f.dmx} · ${f.mb} MB" style="${layout!=='small'?'height:40px;line-height:40px;font-size:11px':''}">${layout==='small'?'':f.n}</div>`}).join('');
+ $('layLbl').textContent={small:'96 small files × 10 MB (classic "small files problem")',opt:'8 compacted files × 120 MB (OPTIMIZE)',lc:'16 files clustered by merchant_id, txn_date (liquid clustering)'}[layout];return F}
+drawFiles();
+$('opt').onclick=()=>{layout='opt';drawFiles();$('plan').textContent='OPTIMIZE payflow_prod.gold.fact_transactions;\n-- numFilesRemoved: 96, numFilesAdded: 8\n-- Fewer, bigger files = less open/list overhead.\n-- But every file still spans M01–M04 and 20–23 Nov,\n-- so data skipping still can\'t skip any.'};
+$('lc').onclick=()=>{layout='lc';drawFiles();$('plan').textContent='ALTER TABLE payflow_prod.gold.fact_transactions\n  CLUSTER BY (merchant_id, txn_date);\nOPTIMIZE payflow_prod.gold.fact_transactions;\n-- Rows with the same merchant/date are now co-located.\n-- Each file has a narrow min/max range, so data skipping works!\n-- (Liquid clustering replaces PARTITION BY + ZORDER, and keys can change later.)'};
+$('layReset').onclick=()=>{layout='small';drawFiles()};
+$('perfRun').onclick=async()=>{const F=drawFiles(true);const read=F.filter(f=>'M03'>=f.mn&&'M03'<=f.mx&&'22'>=f.dmn&&'22'<=f.dmx);const mb=read.reduce((a,f)=>a+f.mb,0);const ph=$('photon').checked,cached=$('cache').checked&&lastLayout===layout;
+ let t=read.length*0.12+mb*0.004*(ph?0.4:1);if(cached)t*=0.3;t=+(t+0.2).toFixed(2);$('perfRun').disabled=true;$('plan').textContent='⏳ running…';await sleep(Math.min(1500,t*90));
+ $('plan').textContent=`== Physical Plan ==\n${ph?'PhotonResultStage\n+- PhotonGroupingAgg [bank]\n   +- PhotonFilter':'*(2) HashAggregate [bank]\n+- Exchange hashpartitioning(bank)\n   +- *(1) Filter'} (merchant_id = M03 AND txn_date = 2026-11-22)\n      +- ${ph?'PhotonScan':'FileScan'} delta gold.fact_transactions\n         PushedFilters: [EqualTo(merchant_id,M03), EqualTo(txn_date,2026-11-22)]  ← predicate pushdown\n         files: ${read.length} read / ${F.length} total  (${F.length-read.length} skipped via min/max stats)\n         bytes read: ${mb} MB${cached?'  [served from disk cache 💾]':''}`;
+ lastLayout=layout;runs.push({run:'#'+(runs.length+1),layout:{small:'96 small files',opt:'OPTIMIZE',lc:'liquid clustered'}[layout],photon:ph?'⚡':'–',cache:cached?'💾':'–',files_read:`${read.length}/${F.length}`,MB:mb,time_s:t,speedup:(runs.length?(runs[0].time_s/t).toFixed(1):'1.0')+'×'});
+ $('perfLog').innerHTML=tbl(['run','layout','photon','cache','files_read','MB','time_s','speedup'],runs,(r,i)=>i===runs.length-1?'hl':'');$('perfBars').innerHTML=bars(runs.map(r=>({l:r.run+' '+r.layout,v:r.time_s})),'l','v',v=>v+' s',layout==='lc'?'var(--ok)':'var(--or)');$('perfRun').disabled=false;if(runs.some(r=>r.layout==='liquid clustered')&&runs.length>=3)mark('perf')};
+const JS=[['5 MB dim_bank',5],['80 MB dim_customer',80],['2 GB fact_refunds',2048]];
+chipRow('jsz',JS.map(x=>x[0]),i=>{const mb=JS[i][1];const bc=mb<=10,aqe=mb>10&&mb<=100;
+ $('jstrat').innerHTML=`<div class="mono">${bc||aqe?'BroadcastHashJoin\n  ├─ fact_transactions  (stays put, no shuffle)\n  └─ BroadcastExchange ← '+JS[i][0]+' copied to every executor':'SortMergeJoin\n  ├─ Exchange hashpartitioning(txn_id) ← fact shuffled 🌪️\n  └─ Exchange hashpartitioning(txn_id) ← '+JS[i][0]+' shuffled 🌪️'}</div><div class="out ${bc||aqe?'ok':'warn'}">${bc?'📡 <b>Broadcast hash join</b>: the small table (≤ 10 MB autoBroadcastJoinThreshold) is sent to every worker. No shuffle of the big table, so it is the fastest option. Force it with /*+ BROADCAST(d) */.':aqe?'🧠 <b>Adaptive Query Execution</b> saw at runtime that the table is small enough and switched sort-merge → broadcast automatically.':'🔀 <b>Sort-merge join</b>: both sides are big, so both get shuffled by the key and sorted, then merged. Correct and scalable but expensive. Reduce data first (filter, select columns), cluster on the join key, and let AQE handle skew.'}</div>`;mark('joinstrat')});
+const CM=[['Ad-hoc analysis in a notebook','All-purpose cluster (Photon on), auto-terminate after 30 min'],['Nightly Lakeflow pipeline','Serverless pipeline / job compute: pay only while it runs'],['Power BI + SQL dashboards, many users','Serverless SQL warehouse: Photon, auto-scales for concurrency, starts in seconds'],['Heavy joins on TBs of data','Job cluster with memory-optimized workers + Photon; check the plan for spills']];
+chipRow('cmp',CM.map(x=>x[0]),i=>$('cmpOut').innerHTML=`<div class="out ok">🖥️ ${CM[i][1]}</div>`);
+
+/* ===== OUTCOMES ===== */
+function outs(){const O=[['🧮','Reusable analytics queries: joins, CTEs, window functions, KPIs and P95',['join','cte','window','kpi','p95'],'Tabs ①②③'],
+ ['🥇','Business-ready Gold model: star schema, surrogate keys, SCD, aggregated KPI tables',['star','scd','goldt'],'Tab ④'],
+ ['🔁','Automated, incremental, quality-controlled Lakeflow pipeline',['lf','lffail'],'Tab ⑤'],
+ ['🔐','Governed environment: grants, row filters, masks, lineage and audit',['uc','mask','lineage'],'Tab ⑥'],
+ ['⚡','Performance comparison and optimization report',['perf','joinstrat'],'Tab ⑦']];
+ $('outs').innerHTML=O.map(([ic,t,need,where])=>{const ok=need.every(k=>done[k]);return `<div class="outc ${ok?'ok':''}"><span class="ic">${ok?'✅':ic}</span><span><b>${t}</b><br><small style="color:var(--mut)">${ok?'Proven!':'Complete: '+where+' ('+need.filter(k=>done[k]).length+'/'+need.length+' done)'}</small></span></div>`}).join('')}
+outs();
+</script>
+</body>
+</html>

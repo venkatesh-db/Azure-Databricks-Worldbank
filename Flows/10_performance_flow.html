@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Performance Tuning Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a step rail on top (raw → bronze → silver → gold), the live table in the middle,
+   and a "what just happened" panel with tiny code on the right. */
+:root{
+  --bg:#f1f3f6; --surface:#fff; --sunk:#f5f7fa; --ink:#162030; --muted:#5d6878; --line:#d8dee6;
+  --raw:#6b7280; --bronze:#b0672a; --silver:#6f7f95; --gold:#c39a12; --accent:#2f5fb8;
+  --ok:#1d7a4a; --ok-soft:#e1f3e8; --bad:#c03a2b; --bad-soft:#fbe6e2; --chg:#fff2c6;
+  --code-bg:#0f1726; --code-ink:#dce6f3;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c121c; --surface:#141d2b; --sunk:#101826; --ink:#e5ebf3; --muted:#9aa6b6; --line:#27344a;
+  --ok:#62d398; --ok-soft:#10301f; --bad:#ff8c7a; --bad-soft:#3a1712; --chg:#3a3010; --accent:#8fb0f2; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:1300px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left))}
+h1,h2,h3{font-family:var(--display);margin:0}
+h1{font-size:clamp(1.4rem,2.6vw,2rem)}
+.lede{color:var(--muted);max-width:75ch;margin:6px 0 14px}
+.rail{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.st{appearance:none;flex:1 0 118px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;border-top:4px solid var(--c,var(--line))}
+.st b{display:block;font:700 .8rem var(--display)}
+.st span{font-size:.74rem;color:var(--muted)}
+.st.on{outline:2px solid var(--accent);background:var(--sunk)}
+.st.done{opacity:.75}
+.layer{display:inline-block;font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:2px 8px;border-radius:999px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.btn{appearance:none;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer}
+.btn.q{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.counts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.cnt{font:600 .8rem var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+.cnt.bad{color:var(--bad)} .cnt.ok{color:var(--ok)}
+.main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:.8rem/1.4 var(--mono)}
+th{text-align:left;background:var(--sunk);padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:600}
+td{padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr.gone td{background:var(--bad-soft);text-decoration:line-through;color:var(--muted)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+tr.track td{box-shadow:inset 0 2px 0 var(--accent),inset 0 -2px 0 var(--accent)}
+td.chg{background:var(--chg);font-weight:600}
+td.chg s{color:var(--muted);font-weight:400;margin-right:4px}
+td.new{background:var(--ok-soft)}
+.raw{font:.76rem/1.6 var(--mono);background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.raw .badline{color:#ff9d8a}
+.what{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.what>*{min-width:0}
+.what p{margin:0}
+.why{border-left:4px solid var(--accent);padding:6px 10px;background:var(--sunk);border-radius:0 8px 8px 0;font-size:.95rem}
+.tabs{display:flex;gap:4px}
+.tabs button{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:6px 6px 0 0;padding:4px 10px;cursor:pointer;font-weight:600;font-size:.82rem}
+.tabs button.on{background:var(--code-bg);color:var(--code-ink);border-color:var(--code-bg)}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:0 8px 8px 8px;padding:10px 12px;font:.78rem/1.55 var(--mono);overflow-x:auto;white-space:pre}
+.cm{color:#8fa3bb}
+.track-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.86rem}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;cursor:pointer;font:600 .78rem var(--mono)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.journey{font-size:.9rem;display:grid;gap:4px;margin:0;padding-left:18px}
+.recon{font:600 .95rem var(--mono)}
+.recon .eq{color:var(--ok)}
+.small{font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){tr{transition:background .4s}}
+
+.main.wide{grid-template-columns:minmax(0,1fr)}
+.flowsvg{width:100%;min-width:760px;height:auto;display:block}
+.flowsvg .dt{font:700 15px var(--display);fill:var(--ink)}
+.flowsvg .dn{font:800 30px var(--display)}
+.flowsvg .ds{font:500 12.5px var(--body);fill:var(--muted)}
+.flowsvg .dl{font:600 11px var(--body);fill:var(--muted)}
+.flowsvg .dk{font:700 16px var(--mono)}
+
+.chg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.chg-grid{grid-template-columns:minmax(0,1fr)}}
+.chgc{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px 12px;background:var(--surface);display:grid;gap:6px;align-content:start}
+.chgc p{margin:0}
+.chgh{display:flex;gap:8px;align-items:center}
+.chgh .num{width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:700 .75rem var(--body)}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;font:.78rem/1.4 var(--mono)}
+.ba .b4,.ba .af{overflow-wrap:anywhere}
+.ba .b4{background:var(--bad-soft);border-radius:6px;padding:5px 7px}
+.ba .af{background:var(--ok-soft);border-radius:6px;padding:5px 7px}
+.ba s{color:var(--bad)}
+.ba .arr{font-weight:800;color:var(--muted)}
+
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
+@media (max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+.mini{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:4px;font-size:.85rem;background:var(--sunk)}
+.mini.ck{border-color:var(--ok)}
+.file{font:.78rem var(--mono);padding:3px 6px;border-radius:6px;background:var(--surface)}
+.file.done{color:var(--ok)}
+.file.trk{outline:2px solid var(--accent)}
+tr.newr td{background:var(--ok-soft)}
+tr.dupr td{background:var(--bad-soft)}
+.runline{font:600 .9rem var(--mono);margin:0 0 8px}
+.runline.bad{color:var(--bad)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:600px){.modes{grid-template-columns:minmax(0,1fr)}}
+.mode{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:10px;display:grid;gap:2px;background:var(--surface)}
+.mode.ok{--c:var(--ok)} .mode.warn{--c:#c08a12} .mode.bad{--c:var(--bad)}
+.mode .mn{font:800 1.8rem var(--display);color:var(--c)}
+.mode p{margin:0;font-size:.86rem}
+
+.split2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-bottom:10px;align-items:start}
+@media (max-width:600px){.split2{grid-template-columns:minmax(0,1fr)}}
+.file.cur{background:var(--accent);color:#fff;font-weight:700}
+.file.cur .small{color:#fff}
+.file.later{opacity:.35}
+.vnote{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1.05rem}
+td.tagnew{color:var(--ok);font-weight:700;font-family:var(--body)}
+tr.gone td.rsn{text-decoration:none;color:var(--bad);font-family:var(--body);font-weight:700}
+
+.cpt{display:grid;gap:12px}
+.cpt h3{margin:6px 0 0}
+.cpt-hero{background:var(--sunk);border-radius:12px;padding:14px;display:grid;gap:4px}
+.cpt .label{font:700 .7rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cpt .big{font-size:1.1rem;margin:0 0 6px}
+.cpt .oneline{font:600 1rem var(--mono);margin:0;color:var(--accent)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.term{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.term p{margin:4px 0 0}
+.plan{margin:0;padding-left:22px;display:grid;gap:4px}
+.runlist{margin:0;padding-left:22px;display:grid;gap:10px}
+.cmd{display:flex;gap:6px;align-items:stretch;margin-top:6px}
+.cmd pre{flex:1;margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:8px 10px;font:.78rem/1.5 var(--mono);overflow-x:auto;white-space:pre}
+.copy{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 12px;cursor:pointer;font-weight:700}
+.expect{margin-top:6px;border:1px solid var(--ok);border-radius:8px;padding:6px 10px;background:var(--ok-soft)}
+.expect pre{margin:4px 0 0;font:.76rem/1.5 var(--mono);white-space:pre-wrap}
+ul.checks{margin:0;padding-left:4px;list-style:none;display:grid;gap:4px}
+
+.scdline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin-top:12px;border-radius:10px;overflow:hidden;text-align:center;font-size:.9rem}
+.scdline .seg{padding:10px}
+.scdline .old{background:var(--chg)} .scdline .new{background:var(--ok-soft)}
+
+table.grid td.ok,table.grid td.no{text-align:center;font-weight:800}
+td.ok{color:var(--ok);background:var(--ok-soft)} td.no{color:var(--bad);background:var(--bad-soft)}
+span.no{color:var(--bad);font-weight:700}
+th.rot{height:120px;vertical-align:bottom;padding:4px 2px}
+th.rot span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.72rem;white-space:nowrap}
+.pbar{display:block;height:12px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.pbar i{display:block;height:100%}
+.gauge{display:grid;gap:10px;margin:10px 0}
+.gbar{position:relative;height:34px;background:var(--sunk);border-radius:8px;border:1px solid var(--line)}
+.gbar i{display:block;height:100%;background:var(--bad);border-radius:8px 0 0 8px}
+.gbar .thr{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink)}
+.gbar .thr em{position:absolute;top:-22px;left:-40px;font:600 .75rem var(--mono);font-style:normal;white-space:nowrap}
+.gnum{font-size:1.1rem} .gnum b{font:800 1.8rem var(--display);color:var(--bad)}
+.verdict{font:800 1.1rem var(--display);padding:10px 14px;border-radius:10px}
+.verdict.halt{background:var(--bad-soft);color:var(--bad);border:2px solid var(--bad)}
+.st-ACCEPTED{color:var(--accent)} .st-FIXED{color:var(--ok)} .st-NEW{color:var(--bad)}
+
+.srcs{display:grid;gap:10px;margin-top:10px;grid-template-columns:minmax(0,1fr)}
+.srcs>div{min-width:0}
+.what code{overflow-wrap:anywhere}
+.raw{max-width:100%}
+.srcs pre.code{border-radius:8px}
+.dbxonly{border:2px solid var(--accent);background:var(--blue-soft,var(--sunk));border-radius:10px;padding:10px 12px;font-weight:600}
+
+.dagsvg{width:100%;min-width:900px;height:auto;display:block}
+.dagsvg .trk rect{filter:drop-shadow(0 0 4px var(--accent))}
+.legend3{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;margin-top:6px;color:var(--muted)}
+.legend3 i{display:inline-block;width:14px;height:10px;border:3px solid;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+.tag{font:700 .7rem var(--body);padding:2px 8px;border-radius:999px}
+tr.gone td{color:var(--bad);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+tr.tie td{background:var(--chg)}
+.bars{display:grid;gap:6px;margin:10px 0}
+.bar{display:grid;grid-template-columns:90px 1fr 50px;gap:8px;align-items:center;font-size:.85rem}
+.bar i{display:block;height:14px;border-radius:4px;background:var(--gold)}
+.file.trk{outline:2px solid var(--accent)}
+
+.cnt{white-space:nowrap}
+.dots{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0}
+.dots .small{width:100%}
+.dots i{width:14px;height:14px;border-radius:3px;background:var(--sunk);border:1px solid var(--line)}
+.dots i.on{background:var(--gold);border-color:var(--gold)}
+.dots b{margin-left:8px;font-size:.85rem}
+div.track{outline:2px solid var(--accent);border-radius:10px;padding:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Performance flow: open fewer files, shuffle less, same answer</h1>
+  <p class="lede">100,000 payments, five tuning moves, measured by <b>files opened</b> and <b>shuffles</b> rather than a stopwatch. Press <b>Next</b>: 50 files become 1, a day filter opens 1 of 14 files, Z-ORDER cuts 20 files read to 1, a broadcast join removes both shuffles, and every answer stays the same.</p>
+  <div class="rail" id="rail"></div>
+  <div class="bar">
+    <button class="btn q" id="prev">← Back</button>
+    <button class="btn" id="next">Next step →</button>
+    <button class="btn q" id="play">▶ Play all</button>
+    <div class="counts" id="counts"></div>
+  </div>
+  <div class="track-row card" style="margin-bottom:12px"><b>Follow one query:</b><span id="chips"></span><span class="small" id="jtxt"></span></div>
+  <div class="main">
+    <div class="card"><div id="tablehead" style="margin-bottom:8px"></div><div class="tw" id="table"></div></div>
+    <div class="card what" id="what"></div>
+  </div>
+</div>
+<script>
+'use strict';
+/* Real output of VSCode-Spark-Basics/day2/03_performance.py, run locally on 30 Nov 2026 (100,000 synthetic payments, Delta Lake 4.0.1). */
+const PY = '/Library/Frameworks/Python.framework/Versions/3.10/bin/python3';
+const FOLLOW = {
+ day: 'Query "one day" (WHERE txn_date = 2026-11-05): the whole table opens 14 files · the day filter opens 1 of 14 · 7,143 rows',
+ big: 'Query "big payments" (WHERE amount > 9800): 20 unsorted files → all 20 opened · after Z-ORDER BY amount → 1 of 4 opened · 1,987 rows either way',
+ join: 'Query "payments with merchant names": broadcast off → SortMergeJoin, 2 shuffles · broadcast(dim) → BroadcastHashJoin, 0 shuffles · 100,000 rows either way',
+ load: 'Table built by 50 small appends: 50 files → OPTIMIZE → 1 file · 100,000 rows still there',
+};
+const CONCEPT = {
+ problem: 'A query is slow when Spark opens too many files, reads data it does not need, or moves data between machines (a shuffle). On a laptop the time differences are tiny and noisy, so this page measures what causes slowness instead: files opened and steps in the plan.',
+ oneLine: 'fewer, bigger files (OPTIMIZE) → read only the folders you need (partitioning) → skip files by min/max (Z-ORDER) → avoid shuffles (broadcast join) → do not recompute (cache) → always check the answer is unchanged',
+ terms: [
+  ['File', 'Delta stores a table as many Parquet files. Every file opened costs time.', 'every envelope you open takes a moment'],
+  ['Small-files problem', 'Many tiny writes create many tiny files; reading them is slow.', '1,000 sticky notes instead of one page'],
+  ['OPTIMIZE', 'Rewrites many small files into a few big ones. Same rows.', 'stapling the notes into a booklet'],
+  ['Partitioning', 'Stores rows in one folder per value (e.g. per day). A filter on it skips other folders.', 'a filing cabinet with one drawer per day'],
+  ['Data skipping · Z-ORDER', 'Delta keeps min/max per file; Z-ORDER sorts data so those ranges do not overlap, so more files can be skipped.', 'a dictionary: you know which page to open'],
+  ['Shuffle', 'Moving rows between machines so matching keys meet. The most expensive step.', 'everyone swapping desks'],
+  ['Broadcast join', 'Send the small table to every machine instead of shuffling the big one.', 'photocopying the short list for everyone'],
+ ],
+ steps: ['The cost model: files and shuffles', 'Small files → OPTIMIZE', 'Partition pruning', 'Data skipping with Z-ORDER', 'Broadcast join vs sort-merge join', 'Cache a result you reuse', 'Check every answer is unchanged', 'The whole picture, then run it yourself'],
+ tip: 'All counts come from a real run of 03_performance.py on your laptop. On Databricks the same ideas apply at much larger scale; there, many are automatic (auto-optimize, liquid clustering, adaptive query execution).'};
+const RUN = {cd: 'cd /Users/venkatesh/WorldBank-DataAnalytics/VSCode-Spark-Basics/day2',
+ vscode: [[`${PY} 03_performance.py`, 'Run the performance flow (about 4 minutes; it makes its own 100,000 rows)', 'files before OPTIMIZE: 50 | removed 50, added 1 | files after: 1\nfiles read, whole table: 14 | files read, WHERE txn_date = 2026-11-05: 1\nfiles: 20 | files read for amount > 9800, before Z-ORDER: 20\nfiles after Z-ORDER: 4 | files read for amount > 9800: 1\nbroadcast OFF -> SortMergeJoin | shuffles (Exchange): 2\nbroadcast(dim) -> BroadcastHashJoin | shuffles (Exchange): 0\nplan reads from cache (InMemoryTableScan): True | days: 14']],
+ dbx: ['Day 3 notebook <code>d3_03b_production_settings</code> and the capstone <code>d3_04_capstone</code> (Performance criterion): <code>OPTIMIZE</code>, <code>ZORDER BY</code> or liquid clustering, and <code>EXPLAIN</code> on the Gold tables.', 'Open a query in the SQL warehouse → <b>Query profile</b>: it shows files read, files pruned and shuffles, the same numbers as on this page.'],
+ check: ['OPTIMIZE: 50 files → 1, still 100,000 rows.', 'Filter on the partition column: 1 of 14 files opened.', 'After Z-ORDER: 1 of 4 files opened for amount > 9800.', 'broadcast(dim): BroadcastHashJoin, 0 shuffles.'],
+ fail: [['DELTA_CREATE_TABLE_WITH_NON_EMPTY_LOCATION', 'A stopped run left a folder behind; the script now deletes perf.db at the start. Run it again.'], ['It takes several minutes', 'Normal on a laptop: step 1 makes 50 separate writes on purpose.'], ['No module named pyspark', 'Use the full Python path shown in the command.']]};
+
+const S = [
+ {t: 'Concepts first', s: 'what and why', c: 'var(--accent)', layer: 'start', concepts: true},
+ {t: 'The cost model', s: 'what makes it slow', c: 'var(--bad)', layer: 'cost', view: 'cost',
+  what: '100,000 payments over 14 days. Three things decide how fast a query is: how many files it opens, how many rows it reads, and whether rows must be shuffled between machines.', why: 'Measure the cause, not the stopwatch: file counts and plans are the same every run, timings on a laptop are not.',
+  py: 'df.explain()                     <span class="cm"># the plan</span>\nspark.sql("DESCRIBE DETAIL t")   <span class="cm"># numFiles</span>', sql: 'EXPLAIN SELECT ...;\nDESCRIBE DETAIL perf.txn_by_day;  <span class="cm">-- numFiles, sizeInBytes</span>'},
+ {t: 'Small files → OPTIMIZE', s: '50 → 1', c: 'var(--gold)', layer: 'compact', view: 'small',
+  what: 'The table was written by 50 small appends, like a stream or a job that runs every few minutes: 50 files. OPTIMIZE removed 50 and added 1. The rows did not change: still 100,000.', why: 'Each file has a fixed cost to open. Compact regularly; on Databricks, auto-optimize and predictive optimization do it for you.',
+  py: 'spark.sql("OPTIMIZE perf.txn_small_files")', sql: 'OPTIMIZE perf.txn_small_files;\n<span class="cm">-- numFilesRemoved 50, numFilesAdded 1</span>'},
+ {t: 'Partition pruning', s: '1 of 14 files', c: 'var(--gold)', layer: 'partition', view: 'part',
+  what: 'Written with partitionBy("txn_date"): one folder per day, 14 folders. A query over the whole table opens 14 files; WHERE txn_date = \'2026-11-05\' opens 1 and reads 7,143 rows.', why: 'Partition by a column almost every query filters on, with few values (dates). Too many partitions creates the small-files problem again.',
+  py: 'df.write.format("delta").partitionBy("txn_date").saveAsTable("perf.txn_by_day")\nspark.table("perf.txn_by_day").filter("txn_date = DATE\'2026-11-05\'")', sql: "SELECT * FROM perf.txn_by_day\nWHERE txn_date = DATE'2026-11-05';  <span class=\"cm\">-- 1 of 14 files</span>"},
+ {t: 'Z-ORDER', s: '20 → 1 file read', c: 'var(--gold)', layer: 'skipping', view: 'z',
+  what: 'Delta keeps the min and max amount of every file. In 20 randomly mixed files, every file has some big amounts, so amount > 9800 opens all 20. After OPTIMIZE ZORDER BY (amount), the 4 files hold separate ranges and the query opens 1.', why: 'Z-ORDER (or liquid clustering on new Databricks tables) helps filters on columns you cannot partition by, like amount or customer_id.',
+  py: 'spark.sql("OPTIMIZE perf.txn_z ZORDER BY (amount)")', sql: 'OPTIMIZE perf.txn_z ZORDER BY (amount);\nSELECT * FROM perf.txn_z WHERE amount > 9800;  <span class="cm">-- 1 of 4 files</span>'},
+ {t: 'Broadcast join', s: '2 shuffles → 0', c: 'var(--accent)', layer: 'join', view: 'join',
+  what: 'Joining 100,000 payments to 25 merchants. With broadcast turned off, Spark uses a SortMergeJoin and shuffles both sides (2 Exchange steps). With broadcast(dim), the 25 rows are copied to every worker: BroadcastHashJoin, 0 shuffles. Same 100,000 rows out.', why: 'Big fact + small dimension = broadcast. Spark does it automatically under 10 MB (autoBroadcastJoinThreshold); the hint forces it.',
+  py: 'facts.join(F.broadcast(dim), "merchant_id")', sql: 'SELECT /*+ BROADCAST(m) */ f.*, m.merchant_name\nFROM perf.txn_by_day f JOIN dim_merchant m USING (merchant_id);'},
+ {t: 'Cache', s: 'compute once', c: 'var(--ok)', layer: 'cache', view: 'cache',
+  what: 'A daily summary (14 rows) is used by several later queries. After .cache(), the plan reads it from memory (InMemoryTableScan) instead of re-reading and re-aggregating 100,000 rows.', why: 'Cache only what you reuse, and unpersist it after. Caching something used once just wastes memory.',
+  py: 'daily = facts.groupBy("txn_date").agg(F.sum("amount").alias("value"))\ndaily.cache(); daily.count()', sql: 'CACHE TABLE daily AS\nSELECT txn_date, SUM(amount) AS value FROM perf.txn_by_day GROUP BY txn_date;'},
+ {t: 'Same answer?', s: 'check', c: 'var(--ok)', layer: 'check', view: 'check',
+  what: 'Every tuning step changed how the data is read, never what the answer is. Check it every time.', why: 'A faster wrong answer is a bug. Compare counts before and after every optimisation.',
+  py: 'assert j1.count() == j2.count()', sql: 'SELECT COUNT(*) FROM perf.txn_small_files;  <span class="cm">-- 100,000 after OPTIMIZE</span>'},
+ {t: 'The whole picture', s: 'one diagram', c: 'var(--accent)', layer: 'flow', view: 'diagram',
+  what: 'Fewer files, fewer files opened, no shuffles, no recomputation, and the same answer at the end.', why: 'In an interview: "I look at the query profile: files pruned, shuffle size, spill. Then compact, cluster, broadcast, cache."',
+  py: '<span class="cm"># measure → change one thing → measure again → same answer?</span>', sql: '<span class="cm">-- measure → change one thing → measure again → same answer?</span>'},
+ {t: 'Run it yourself', s: 'VS Code or Databricks', c: 'var(--ok)', layer: 'practice', runit: true},
+];
+
+let cur = 0, lang = 'sql', follow = 'day', timer = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '—' : s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const tbl = (cols, rows, cls) => `<table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr class="${cls ? cls(r, i) : ''}">${r.map((v) => `<td style="white-space:normal">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const dots = (n, on, label) => `<div class="dots"><div class="small">${label}</div>${Array.from({length: n}, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}<b>${on} of ${n} opened</b></div>`;
+function view(st){
+  if (st.concepts) return conceptsHTML(CONCEPT);
+  if (st.runit) return runHTML(RUN);
+  const T = (k) => k === follow ? 'track' : '';
+  if (st.view === 'cost') return tbl(['what costs time', 'measured here as', 'fix'], [['opening many files', 'numFiles, files opened', 'OPTIMIZE, partitioning, Z-ORDER'], ['moving rows between machines', 'Exchange steps in the plan', 'broadcast join'], ['computing the same thing twice', 'InMemoryTableScan in the plan', 'cache'], ['a wrong answer', 'row counts before = after', 'check every time']], (r, i) => i === 3 ? 'tie' : '');
+  if (st.view === 'small') return `<div class="${T('load')}">${dots(50, 50, 'before: 50 files (one per small append)')}${dots(1, 1, 'after OPTIMIZE: 1 file')}</div>` + tbl(['metric', 'value'], [['numFilesRemoved', 50], ['numFilesAdded', 1], ['rows before', '100,000'], ['rows after', '100,000']]);
+  if (st.view === 'part') return `<div class="${T('day')}">${dots(14, 14, 'whole table: one folder per day')}${dots(14, 1, "WHERE txn_date = '2026-11-05'")}</div>` + `<p class="small">txn_date=2026-11-01/ … txn_date=2026-11-14/ · only the 2026-11-05 folder is listed and read · 7,143 rows</p>`;
+  if (st.view === 'z') return `<div class="${T('big')}">${dots(20, 20, 'before: 20 mixed files, amount > 9800')}${dots(4, 1, 'after ZORDER BY (amount): 4 files')}</div>` + `<div class="pair"><div class="mini"><b>Before</b><div class="file">file 1: min ₹100 · max ₹9,990</div><div class="file">file 2: min ₹100 · max ₹9,990</div><div class="file">… every file overlaps 9,800</div></div><div class="mini ck"><b>After</b><div class="file">file A: low amounts → skipped</div><div class="file">file B, C → skipped</div><div class="file done">file D: max ≥ 9,800 → read</div></div></div><p class="small">Ranges are illustrative; the file counts and 1,987 matching rows are real.</p>`;
+  if (st.view === 'join') return `<div class="pair ${T('join')}"><div class="mini" style="border-color:var(--bad)"><b>Broadcast off</b><div class="file">SortMergeJoin</div><div class="file" style="color:var(--bad)">Exchange (shuffle) × 2</div><div class="file">100,000 rows out</div></div><div class="mini ck"><b>broadcast(dim)</b><div class="file done">BroadcastHashJoin</div><div class="file done">Exchange × 0</div><div class="file">100,000 rows out</div></div></div>`;
+  if (st.view === 'cache') return tbl(['', 'plan step', 'reads'], [['first use', 'scan Delta + aggregate', '100,000 rows → 14'], ['every later use', 'InMemoryTableScan', '14 rows from memory']], (r, i) => i === 1 ? 'tie' : '');
+  if (st.view === 'check') return tbl(['step', 'before', 'after', 'same?'], [['OPTIMIZE', '100,000 rows', '100,000 rows', '✓'], ['Z-ORDER', '1,987 rows > 9800', '1,987 rows', '✓'], ['broadcast join', '100,000 rows', '100,000 rows', '✓'], ['cache', '14 days', '14 days', '✓']]);
+  if (st.view === 'diagram') return diagram() + changes();
+  return '';
+}
+function diagram(){
+  const W = 980, H = 300;
+  const box = (x, y, w, h, title, sub, color, n) => { const subs = [].concat(sub);
+    return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="var(--surface)" stroke="${color}" stroke-width="2.5"/><rect x="${x}" y="${y}" width="${w}" height="6" rx="3" fill="${color}"/>
+    <text x="${x + w / 2}" y="${y + 26}" text-anchor="middle" class="dt">${title}</text>${n != null ? `<text x="${x + w / 2}" y="${y + 58}" text-anchor="middle" class="dn" style="font-size:22px" fill="${color}">${n}</text>` : ''}
+    ${subs.map((t, i) => `<text x="${x + w / 2}" y="${y + h - 10 - (subs.length - 1 - i) * 15}" text-anchor="middle" class="ds">${t}</text>`).join('')}</g>`; };
+  const arrow = (d) => `<path d="${d}" fill="none" stroke="var(--muted)" stroke-width="3" marker-end="url(#ah)"/>`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="flowsvg" role="img" aria-label="Performance flow"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>`;
+  const xs = [10, 205, 400, 595, 790];
+  const B = [['OPTIMIZE', ['50 files → 1'], 'var(--gold)', '50 → 1'], ['Partition', ['files opened'], 'var(--gold)', '1 of 14'], ['Z-ORDER', ['files opened'], 'var(--gold)', '20 → 1'], ['Broadcast', ['shuffles'], 'var(--accent)', '2 → 0'], ['Cache', ['InMemoryTableScan'], 'var(--ok)', '✓']];
+  B.forEach((b, i) => { s += box(xs[i], 60, 175, 110, ...b); if (i < 4) s += arrow(`M${xs[i] + 175} 115 L${xs[i + 1] - 2} 115`); });
+  s += box(300, 205, 380, 85, 'Same answer at the end', ['100,000 rows · 1,987 big payments · 14 days'], 'var(--ok)', null);
+  s += `<text x="490" y="35" text-anchor="middle" class="dk">files and shuffles go down, the answer stays the same</text>`;
+  return s + '</svg>';
+}
+function changes(){
+  const C = [
+    ['OPTIMIZE', 'var(--gold)', 'Small files merged.', [['50 files · 100,000 rows', '<b>1 file</b> · 100,000 rows']]],
+    ['Partitioning', 'var(--gold)', 'Only matching folders read.', [['WHERE txn_date = 5 Nov', 'opens <b>1 of 14</b> files']]],
+    ['Z-ORDER', 'var(--gold)', 'Files skipped by min/max.', [['amount > 9800: 20 of 20', '<b>1 of 4</b> files']]],
+    ['Broadcast', 'var(--accent)', 'No shuffle.', [['SortMergeJoin, 2 Exchange', '<b>BroadcastHashJoin, 0</b>']]],
+    ['Cache', 'var(--ok)', 'No recomputation.', [['aggregate 100,000 rows', '<b>InMemoryTableScan</b>, 14 rows']]],
+    ['Proof', 'var(--ok)', 'Answers unchanged.', [['before every change', '<b>same counts after</b>']]],
+  ];
+  return `<h3 style="margin:18px 0 4px">What happens to the data, before → after</h3><p class="small" style="margin:0 0 10px">Real output of 03_performance.py, run locally on 30 Nov 2026.</p>
+  <div class="chg-grid">${C.map(([t, c, d, ex], i) => `<div class="chgc" style="--c:${c}"><div class="chgh"><span class="num">${i + 1}</span><b>${t}</b></div><p class="small">${d}</p>
+    ${ex.map(([a, b]) => `<div class="ba"><div class="b4">${a}</div><div class="arr">→</div><div class="af">${b}</div></div>`).join('')}</div>`).join('')}</div>`;
+}
+function journey(id){ return FOLLOW[id]; }
+
+/* ---------- first tab (concepts) and last tab (run it yourself) ---------- */
+function conceptsHTML(c){
+  return `<div class="cpt"><div class="cpt-hero"><span class="label">The problem</span><p class="big">${c.problem}</p>
+    <span class="label">The flow in one line</span><p class="oneline">${c.oneLine}</p></div>
+    <h3>Words you will meet</h3><div class="terms">${c.terms.map(([t, m, a]) => `<div class="term"><b>${t}</b><p>${m}</p><p class="small">Think of it as: ${a}</p></div>`).join('')}</div>
+    <h3>What you will see on this page</h3><ol class="plan">${c.steps.map((s) => `<li>${s}</li>`).join('')}</ol>
+    <p class="why"><b>Before you start:</b> ${c.tip}</p></div>`;
+}
+function runHTML(r){
+  const block = (cmd) => `<div class="cmd"><pre>${cmd}</pre><button class="copy" data-copy="${cmd.replace(/"/g, '&quot;')}">Copy</button></div>`;
+  if (r.dbxOnly) return `<div class="cpt"><p class="dbxonly">This flow runs only on Databricks. There is no laptop version.</p><h3>Run it in Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol><h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul><h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="cpt"><h3>Option A · On your laptop in VS Code (no Azure)</h3>
+    <ol class="runlist"><li><b>Open VS Code</b> → File → Open Folder → <code>WorldBank-DataAnalytics/VSCode-Spark-Basics</code> → Terminal → New Terminal.</li>
+    <li><b>Go to the Day 1 folder:</b>${block(r.cd)}</li>
+    ${r.vscode.map(([cmd, why, expect]) => `<li><b>${why}</b>${block(cmd)}${expect ? `<div class="expect"><span class="label">You should see</span><pre>${expect}</pre></div>` : ''}</li>`).join('')}</ol>
+    <h3>Option B · In Databricks</h3><ol class="runlist">${r.dbx.map((x) => `<li>${x}</li>`).join('')}</ol>
+    <h3>Check it worked</h3><ul class="checks">${r.check.map((x) => `<li>✓ ${x}</li>`).join('')}</ul>
+    <h3>If something goes wrong</h3><table><thead><tr><th>You see</th><th>Do this</th></tr></thead><tbody>${r.fail.map(([a, b]) => `<tr><td style="white-space:normal">${a}</td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('.copy'); if (!b) return;
+  const t = b.dataset.copy; const done = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500); };
+  try { navigator.clipboard.writeText(t).then(done, () => { b.previousElementSibling && window.getSelection().selectAllChildren(b.previousElementSibling); }); } catch (x) { window.getSelection().selectAllChildren(b.previousElementSibling); } });
+function render(){
+  const st = S[cur];
+  $('rail').innerHTML = S.map((s, i) => `<button class="st ${i === cur ? 'on' : i < cur ? 'done' : ''}" data-i="${i}" style="--c:${s.c}"><b>${i}. ${s.t}</b><span>${s.s}</span></button>`).join('');
+  $('rail').querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { stop(); cur = +b.dataset.i; render(); });
+  $('counts').innerHTML = '<span class="cnt">local run, 30 Nov 2026 · 100,000 rows</span>';
+  $('prev').disabled = cur === 0; $('next').disabled = cur === S.length - 1;
+  $('tablehead').innerHTML = `<span class="layer" style="--c:${st.c}">${st.layer}</span> <b>${st.t}</b>`;
+  $('table').innerHTML = view(st);
+  document.querySelector('.main').classList.toggle('wide', st.view === 'diagram' || !!st.concepts || !!st.runit);
+  $('what').style.display = st.concepts || st.runit ? 'none' : '';
+  $('what').innerHTML = `<h2>${cur}. ${st.t}</h2><p>${st.what}</p><p class="why"><b>Why:</b> ${st.why}</p>
+    <div><div class="tabs"><button class="${lang === 'py' ? 'on' : ''}" data-l="py">PySpark</button><button class="${lang === 'sql' ? 'on' : ''}" data-l="sql">SQL</button></div><pre class="code">${lang === 'py' ? st.py : st.sql}</pre></div>
+    <p class="small">Same step in the real lab: <code>VSCode-Spark-Basics/day2/03_performance.py</code> · on Databricks: <code>d3_04_capstone</code> (Performance)</p>`;
+  $('what').querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { lang = b.dataset.l; render(); });
+  $('chips').innerHTML = ['load', 'day', 'big', 'join'].map((id) => `<button class="chip ${id === follow ? 'on' : ''}" data-f="${id}">${({load: '50 small writes', day: 'one day', big: 'big payments', join: 'merchant join'})[id]}</button>`).join(' ');
+  $('chips').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { follow = b.dataset.f; render(); });
+  $('jtxt').textContent = ' ' + journey(follow);
+}
+function stop(){ clearInterval(timer); timer = null; $('play').textContent = '▶ Play all'; }
+$('prev').onclick = () => { stop(); if (cur > 0) { cur--; render(); } };
+$('next').onclick = () => { stop(); if (cur < S.length - 1) { cur++; render(); } };
+$('play').onclick = () => { if (timer) return stop(); cur = 0; render(); $('play').textContent = '■ Stop'; timer = setInterval(() => { if (cur >= S.length - 1) return stop(); cur++; render(); }, 4000); };
+document.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') $('next').click(); if (e.key === 'ArrowLeft') $('prev').click(); });
+render();
+window.__check = {steps: S.length};
+</script>
+</body>
+</html>
